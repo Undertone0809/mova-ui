@@ -179,44 +179,55 @@ function commitWithOptionalFlushSync(
 }
 
 const REVEAL_MASK_UP =
-  "radial-gradient(112% 60% at 47% 100%, #000 0%, #000 81%, rgba(0,0,0,0.92) 85%, rgba(0,0,0,0.68) 89.5%, rgba(0,0,0,0.34) 94%, rgba(0,0,0,0.09) 97.5%, transparent 100%)";
+  "radial-gradient(116% 62% at 48% 100%, #000 0%, #000 78%, rgba(0,0,0,0.94) 82.5%, rgba(0,0,0,0.74) 87%, rgba(0,0,0,0.44) 91.5%, rgba(0,0,0,0.16) 95.5%, rgba(0,0,0,0.04) 98%, transparent 100%)";
 
 const REVEAL_MASK_DOWN =
-  "radial-gradient(112% 60% at 47% 0%, #000 0%, #000 81%, rgba(0,0,0,0.92) 85%, rgba(0,0,0,0.68) 89.5%, rgba(0,0,0,0.34) 94%, rgba(0,0,0,0.09) 97.5%, transparent 100%)";
+  "radial-gradient(116% 62% at 48% 0%, #000 0%, #000 78%, rgba(0,0,0,0.94) 82.5%, rgba(0,0,0,0.74) 87%, rgba(0,0,0,0.44) 91.5%, rgba(0,0,0,0.16) 95.5%, rgba(0,0,0,0.04) 98%, transparent 100%)";
 
 const BLUR_MASK_UP =
-  "radial-gradient(112% 68% at 47% 100%, transparent 62%, rgba(0,0,0,0.28) 68%, rgba(0,0,0,0.92) 74%, #000 77%, #000 85%, rgba(0,0,0,0.92) 88%, rgba(0,0,0,0.28) 94%, transparent 99%)";
+  "radial-gradient(116% 68% at 48% 100%, transparent 54%, rgba(0,0,0,0.08) 60%, rgba(0,0,0,0.28) 65.5%, rgba(0,0,0,0.62) 71%, rgba(0,0,0,0.92) 76%, #000 79.5%, #000 84.5%, rgba(0,0,0,0.92) 88%, rgba(0,0,0,0.58) 92%, rgba(0,0,0,0.24) 95.5%, rgba(0,0,0,0.06) 98%, transparent 100%)";
 
 const BLUR_MASK_DOWN =
-  "radial-gradient(112% 68% at 47% 0%, transparent 62%, rgba(0,0,0,0.28) 68%, rgba(0,0,0,0.92) 74%, #000 77%, #000 85%, rgba(0,0,0,0.92) 88%, rgba(0,0,0,0.28) 94%, transparent 99%)";
+  "radial-gradient(116% 68% at 48% 0%, transparent 54%, rgba(0,0,0,0.08) 60%, rgba(0,0,0,0.28) 65.5%, rgba(0,0,0,0.62) 71%, rgba(0,0,0,0.92) 76%, #000 79.5%, #000 84.5%, rgba(0,0,0,0.92) 88%, rgba(0,0,0,0.58) 92%, rgba(0,0,0,0.24) 95.5%, rgba(0,0,0,0.06) 98%, transparent 100%)";
+
+const AURORA_EDGE_MASK =
+  "linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.18) 14%, rgba(0,0,0,0.72) 28%, #000 42%, #000 58%, rgba(0,0,0,0.72) 72%, rgba(0,0,0,0.18) 86%, transparent 100%)";
+
+function auroraLobe(
+  rx: number,
+  ry: number,
+  cx: number,
+  cy: number,
+  r: number,
+  g: number,
+  b: number,
+  peak: number,
+): string {
+  return `radial-gradient(${rx}% ${ry}% at ${cx}% ${cy}%, rgba(${r}, ${g}, ${b}, ${peak}) 0%, rgba(${r}, ${g}, ${b}, ${(peak * 0.72).toFixed(3)}) 26%, rgba(${r}, ${g}, ${b}, ${(peak * 0.34).toFixed(3)}) 52%, rgba(${r}, ${g}, ${b}, ${(peak * 0.09).toFixed(3)}) 76%, transparent 100%)`;
+}
 
 // Base orientation: bottom-to-top (Light -> Dark).
-// Cool icy cyan / cobalt leads upward; hot magenta & electric violet anchor the arched seam + corner wings;
-// coral-rose and sunlit butter-gold trail behind over the incoming surface.
-const AURORA_GRADIENT_UP = [
-  "radial-gradient(36% 24% at 48% 22%, rgba(104, 196, 255, 0.36) 0%, transparent 72%)",
-  "radial-gradient(46% 28% at 68% 32%, rgba(92, 144, 247, 0.62) 0%, transparent 72%)",
-  "radial-gradient(44% 32% at 84% 49%, rgba(162, 94, 246, 0.82) 0%, transparent 70%)",
-  "radial-gradient(50% 34% at 38% 49%, rgba(253, 83, 189, 0.82) 0%, transparent 72%)",
-  "radial-gradient(38% 34% at 12% 60%, rgba(249, 76, 195, 0.74) 0%, transparent 72%)",
-  "radial-gradient(36% 34% at 92% 62%, rgba(186, 94, 247, 0.70) 0%, transparent 72%)",
-  "radial-gradient(38% 26% at 22% 68%, rgba(242, 107, 158, 0.56) 0%, transparent 70%)",
-  "radial-gradient(42% 28% at 78% 69%, rgba(244, 114, 166, 0.56) 0%, transparent 72%)",
-  "radial-gradient(42% 27% at 44% 70%, rgba(232, 224, 114, 0.48) 0%, transparent 72%)",
-].join(", ");
+// Multi-stop Gaussian lobes prevent linear cutoff shelves along the leading and trailing edges.
+const AURORA_LOBES: ReadonlyArray<readonly [number, number, number, number, number, number, number, number]> = [
+  [38, 26, 48, 26, 104, 196, 255, 0.34],
+  [46, 28, 68, 34, 92, 144, 247, 0.58],
+  [44, 32, 84, 48, 162, 94, 246, 0.78],
+  [52, 34, 38, 48, 253, 83, 189, 0.78],
+  [40, 32, 14, 57, 249, 76, 195, 0.68],
+  [38, 32, 90, 58, 186, 94, 247, 0.66],
+  [40, 28, 24, 65, 242, 107, 158, 0.48],
+  [42, 28, 76, 66, 244, 114, 166, 0.48],
+  [44, 26, 46, 62, 255, 212, 148, 0.34],
+];
 
-// Exact vertical mirror (y' = 100% - y): top-to-bottom (Dark -> Light).
-const AURORA_GRADIENT_DOWN = [
-  "radial-gradient(36% 24% at 48% 78%, rgba(104, 196, 255, 0.36) 0%, transparent 72%)",
-  "radial-gradient(46% 28% at 68% 68%, rgba(92, 144, 247, 0.62) 0%, transparent 72%)",
-  "radial-gradient(44% 32% at 84% 51%, rgba(162, 94, 246, 0.82) 0%, transparent 70%)",
-  "radial-gradient(50% 34% at 38% 51%, rgba(253, 83, 189, 0.82) 0%, transparent 72%)",
-  "radial-gradient(38% 34% at 12% 40%, rgba(249, 76, 195, 0.74) 0%, transparent 72%)",
-  "radial-gradient(36% 34% at 92% 38%, rgba(186, 94, 247, 0.70) 0%, transparent 72%)",
-  "radial-gradient(38% 26% at 22% 32%, rgba(242, 107, 158, 0.56) 0%, transparent 70%)",
-  "radial-gradient(42% 28% at 78% 31%, rgba(244, 114, 166, 0.56) 0%, transparent 72%)",
-  "radial-gradient(42% 27% at 44% 30%, rgba(232, 224, 114, 0.48) 0%, transparent 72%)",
-].join(", ");
+const AURORA_GRADIENT_UP = AURORA_LOBES.map(([rx, ry, cx, cy, r, g, b, peak]) =>
+  auroraLobe(rx, ry, cx, cy, r, g, b, peak),
+).join(", ");
+
+// Exact vertical mirror (y' = 100 - y): top-to-bottom (Dark -> Light).
+const AURORA_GRADIENT_DOWN = AURORA_LOBES.map(([rx, ry, cx, cy, r, g, b, peak]) =>
+  auroraLobe(rx, ry, cx, 100 - cy, r, g, b, peak),
+).join(", ");
 
 const VIEWPORT_RUNTIME_CSS = `
 @keyframes mova-tw-hold {
@@ -278,8 +289,8 @@ html[${ROOT_ACTIVE_ATTR}]::view-transition-old(root) {
 html[${ROOT_ACTIVE_ATTR}]::view-transition-new(root) {
   mix-blend-mode: normal;
   z-index: 2;
-  mask-size: 100% 255%;
-  -webkit-mask-size: 100% 255%;
+  mask-size: 100% 265%;
+  -webkit-mask-size: 100% 265%;
   mask-repeat: no-repeat;
   -webkit-mask-repeat: no-repeat;
 }
@@ -306,8 +317,8 @@ html[${ROOT_ACTIVE_ATTR}]::view-transition-group(mova-theme-wave-blur) {
   pointer-events: none;
   backdrop-filter: blur(var(--mova-tw-blur, 16px)) saturate(1.18) brightness(1.03);
   -webkit-backdrop-filter: blur(var(--mova-tw-blur, 16px)) saturate(1.18) brightness(1.03);
-  mask-size: 100% 255%;
-  -webkit-mask-size: 100% 255%;
+  mask-size: 100% 265%;
+  -webkit-mask-size: 100% 265%;
   mask-repeat: no-repeat;
   -webkit-mask-repeat: no-repeat;
 }
@@ -341,7 +352,13 @@ html[${ROOT_ACTIVE_ATTR}]::view-transition-new(mova-theme-wave-blur) {
   position: fixed;
   inset: 0;
   pointer-events: none;
-  filter: saturate(1.08);
+  filter: saturate(1.06);
+  mask-image: ${AURORA_EDGE_MASK};
+  -webkit-mask-image: ${AURORA_EDGE_MASK};
+  mask-size: 100% 100%;
+  -webkit-mask-size: 100% 100%;
+  mask-repeat: no-repeat;
+  -webkit-mask-repeat: no-repeat;
   view-transition-name: mova-theme-wave-aurora;
 }
 #${AURORA_PORTAL_ID}[data-dir="bottom-to-top"] {
@@ -391,8 +408,8 @@ html[${ROOT_ACTIVE_ATTR}="top-to-bottom"]::view-transition-new(mova-theme-wave-a
 #${FALLBACK_PORTAL_ID} .mova-tw-fb-blur {
   backdrop-filter: blur(var(--mova-tw-blur, 16px)) saturate(1.18) brightness(1.03);
   -webkit-backdrop-filter: blur(var(--mova-tw-blur, 16px)) saturate(1.18) brightness(1.03);
-  mask-size: 100% 255%;
-  -webkit-mask-size: 100% 255%;
+  mask-size: 100% 265%;
+  -webkit-mask-size: 100% 265%;
   mask-repeat: no-repeat;
   -webkit-mask-repeat: no-repeat;
 }
@@ -411,8 +428,14 @@ html[${ROOT_ACTIVE_ATTR}="top-to-bottom"]::view-transition-new(mova-theme-wave-a
     mova-tw-blur-fade var(--mova-tw-dur, 950ms) linear both;
 }
 #${FALLBACK_PORTAL_ID} .mova-tw-fb-aurora {
-  filter: saturate(1.08);
+  filter: saturate(1.06);
   transform-origin: 50% 50%;
+  mask-image: ${AURORA_EDGE_MASK};
+  -webkit-mask-image: ${AURORA_EDGE_MASK};
+  mask-size: 100% 100%;
+  -webkit-mask-size: 100% 100%;
+  mask-repeat: no-repeat;
+  -webkit-mask-repeat: no-repeat;
 }
 #${FALLBACK_PORTAL_ID}[data-dir="bottom-to-top"] .mova-tw-fb-aurora {
   background: ${AURORA_GRADIENT_UP};
@@ -1167,12 +1190,13 @@ export function ThemeWaveTransition({
 
           {/* Layer 4: Multi-lobed iridescent aurora cloud (~62% H) */}
           {intensity > 0 && (
-            <div
-              key={`aurora-${transitionKey}`}
-              className="mova-tw-layer mova-tw-layer-aurora"
-              data-dir={activeDirection}
-              aria-hidden="true"
-            />
+            <div className="mova-tw-layer-aurora-wrap" aria-hidden="true">
+              <div
+                key={`aurora-${transitionKey}`}
+                className="mova-tw-layer mova-tw-layer-aurora"
+                data-dir={activeDirection}
+              />
+            </div>
           )}
         </>
       ) : (
@@ -1277,11 +1301,14 @@ const STAGE_CSS = `
 }
 
 .mova-tw-stage {
+  --mova-tw-radius: 16px;
   position: relative;
   isolation: isolate;
   overflow: hidden;
+  overflow: clip;
+  clip-path: inset(0 round var(--mova-tw-radius, 16px));
   width: 100%;
-  border-radius: 16px;
+  border-radius: var(--mova-tw-radius, 16px);
   box-sizing: border-box;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
 }
@@ -1291,19 +1318,22 @@ const STAGE_CSS = `
 .mova-tw-layer-idle {
   position: relative;
   z-index: 1;
+  border-radius: inherit;
 }
 .mova-tw-layer-old {
   position: absolute;
   inset: 0;
   z-index: 1;
+  border-radius: inherit;
   pointer-events: none;
   user-select: none;
 }
 .mova-tw-layer-new {
   position: relative;
   z-index: 2;
-  mask-size: 100% 255%;
-  -webkit-mask-size: 100% 255%;
+  border-radius: inherit;
+  mask-size: 100% 265%;
+  -webkit-mask-size: 100% 265%;
   mask-repeat: no-repeat;
   -webkit-mask-repeat: no-repeat;
 }
@@ -1321,11 +1351,12 @@ const STAGE_CSS = `
   position: absolute;
   inset: 0;
   z-index: 3;
+  border-radius: inherit;
   pointer-events: none;
   backdrop-filter: blur(var(--mova-tw-blur, 16px)) saturate(1.18) brightness(1.03);
   -webkit-backdrop-filter: blur(var(--mova-tw-blur, 16px)) saturate(1.18) brightness(1.03);
-  mask-size: 100% 255%;
-  -webkit-mask-size: 100% 255%;
+  mask-size: 100% 265%;
+  -webkit-mask-size: 100% 265%;
   mask-repeat: no-repeat;
   -webkit-mask-repeat: no-repeat;
 }
@@ -1343,13 +1374,27 @@ const STAGE_CSS = `
     mova-tw-scoped-reveal-down var(--mova-tw-dur, 950ms) var(--mova-tw-ease, cubic-bezier(0.5, 0, 0.35, 1)) both,
     mova-tw-scoped-blur-fade var(--mova-tw-dur, 950ms) linear both;
 }
-.mova-tw-layer-aurora {
+.mova-tw-layer-aurora-wrap {
   position: absolute;
   inset: 0;
   z-index: 4;
+  border-radius: inherit;
+  overflow: hidden;
+  overflow: clip;
   pointer-events: none;
-  filter: saturate(1.08);
+}
+.mova-tw-layer-aurora {
+  position: absolute;
+  inset: -18% -12%;
+  pointer-events: none;
+  filter: saturate(1.06);
   transform-origin: 50% 50%;
+  mask-image: ${AURORA_EDGE_MASK};
+  -webkit-mask-image: ${AURORA_EDGE_MASK};
+  mask-size: 100% 100%;
+  -webkit-mask-size: 100% 100%;
+  mask-repeat: no-repeat;
+  -webkit-mask-repeat: no-repeat;
 }
 .mova-tw-layer-aurora[data-dir="bottom-to-top"] {
   background: ${AURORA_GRADIENT_UP};

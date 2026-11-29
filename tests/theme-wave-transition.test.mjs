@@ -77,6 +77,9 @@ test('ThemeWaveTransition renders scoped default stage, compact mode, and custom
   assert.match(defaultHtml, /Accent palette/);
   assert.match(defaultHtml, /role="status" aria-live="polite"/);
   assert.match(defaultHtml, /prefers-reduced-motion: reduce/);
+  assert.match(defaultHtml, /clip-path: inset\(0 round var\(--mova-tw-radius, 16px\)\)/);
+  assert.match(defaultHtml, /mova-tw-layer-aurora-wrap/);
+  assert.match(defaultHtml, /linear-gradient\(to bottom, transparent 0%/);
 
   const compactHtml = renderToStaticMarkup(
     createElement(ThemeWaveTransition, { defaultTheme: 'dark', compact: true, duration: 750 }),
@@ -205,6 +208,8 @@ test('triggerThemeWaveTransition runs View Transition path, descendant suppressi
     assert.equal(headStyles.length, 1, 'injects singleton runtime style');
     assert.match(headStyles[0].textContent, /transition-duration: 0s !important/);
     assert.match(headStyles[0].textContent, /backdrop-filter: blur\(var\(--mova-tw-blur/);
+    assert.match(headStyles[0].textContent, /mask-size: 100% 265%/);
+    assert.match(headStyles[0].textContent, /linear-gradient\(to bottom, transparent 0%/);
     assert.equal(rootAttrs.get('data-mova-theme-wave-active'), 'bottom-to-top');
     assert.equal(rootProps.get('--mova-tw-dur'), '950ms');
     assert.ok(appended.has('mova-theme-wave-blur-portal'), 'mounts top-layer blur portal');
