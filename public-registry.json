@@ -187,6 +187,7 @@
     "ui/text/word-reveal.tsx",
     "ui/toggles/classic-toggle.json",
     "ui/transitions/page-transition.tsx",
+    "ui/transitions/theme-wave-transition.tsx",
     "ui/ai/ai-approval-card.tsx",
     "ui/ai/ai-prompt-bar.tsx",
     "ui/ai/ai-sidebar-nav.tsx",
@@ -2454,6 +2455,10 @@
       "previewMode": "client"
     },
     "vanish-input": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "theme-wave-transition": {
       "tier": "free",
       "previewMode": "client"
     }
