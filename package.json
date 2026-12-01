@@ -1,6 +1,6 @@
 {
   "name": "@mova-ui/react",
-  "version": "0.9.2",
+  "version": "0.10.0",
   "description": "Mova. Make interfaces feel alive. React motion components and an offline source CLI.",
   "private": false,
   "type": "module",

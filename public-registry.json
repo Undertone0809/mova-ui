@@ -186,7 +186,9 @@
     "ui/text/text-reveal.tsx",
     "ui/text/word-reveal.tsx",
     "ui/toggles/classic-toggle.json",
+    "ui/transitions/image-lightbox-transition.tsx",
     "ui/transitions/page-transition.tsx",
+    "ui/transitions/theme-reveal-transition.tsx",
     "ui/transitions/theme-wave-transition.tsx",
     "ui/ai/ai-approval-card.tsx",
     "ui/ai/ai-prompt-bar.tsx",
@@ -2455,6 +2457,14 @@
       "previewMode": "client"
     },
     "vanish-input": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "image-lightbox-transition": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "theme-reveal-transition": {
       "tier": "free",
       "previewMode": "client"
     },

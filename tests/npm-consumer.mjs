@@ -54,7 +54,7 @@ try {
   for (const id of ['imessage-chat', 'calendar-day-card', 'balance-bar-chart-card', 'liquid-glass-sheet', 'day-trading-order-ticket', 'voice-assistant-card']) {
     console.log(run('npx', ['--no-install', '@mova-ui/react', 'add', id]));
   }
-  for (const id of ['blur-fade', 'fold-panel', 'compare-slider', 'blur-carousel', 'long-press-context-menu', 'gesture-range-slider', 'split-view', 'animated-mega-menu', 'infinite-menu', 'infinite-card-grid', 'spatial-music-gallery', 'theme-wave-transition']) {
+  for (const id of ['blur-fade', 'fold-panel', 'compare-slider', 'blur-carousel', 'long-press-context-menu', 'gesture-range-slider', 'split-view', 'animated-mega-menu', 'infinite-menu', 'infinite-card-grid', 'spatial-music-gallery', 'theme-wave-transition', 'theme-reveal-transition', 'image-lightbox-transition']) {
     assert.ok(list.includes(id), id);
     console.log(run('npx', ['--no-install', '@mova-ui/react', 'add', id]));
   }
@@ -79,7 +79,7 @@ try {
   console.log(run('node', ['--input-type=module','-e', `import React from 'react'; import {renderToString} from 'react-dom/server'; import * as ui from '@mova-ui/react'; const html=renderToString(React.createElement(ui.GlowButton,null,'Consumer proof')); if(!html.includes('Consumer proof')) throw new Error('SSR failed'); const galleries=[ui.InfiniteMenu,ui.InfiniteCardGrid,ui.SpatialMusicGallery]; for(const Component of galleries) { if(typeof Component!=='function') throw new Error('Missing gallery export'); const markup=renderToString(React.createElement(Component,{items:[{id:'consumer',image:'/portrait.webp',title:'Consumer gallery',artist:'Mova',duration:18}],height:400,count:6})); if(!markup.includes('Consumer gallery')) throw new Error('Gallery SSR failed'); } console.log('ESM imports/gallery SSR PASS:', Object.keys(ui).length, 'exports');`]));
   writeFileSync(join(temp,'App.tsx'), `import React from 'react';
 import { createRoot } from 'react-dom/client';
-import { BlurFade as PackageBlurFade, GlowButton, FadeIn, ClassicSpinner, PageTransition, ThemeWaveTransition as PackageThemeWaveTransition, ThemeWaveToggle as PackageThemeWaveToggle, useThemeWaveTransition as usePackageThemeWaveTransition, triggerThemeWaveTransition, useWebHaptics, InfiniteMenu as PackageInfiniteMenu, InfiniteCardGrid as PackageInfiniteCardGrid, SpatialMusicGallery as PackageSpatialMusicGallery } from '@mova-ui/react';
+import { BlurFade as PackageBlurFade, GlowButton, FadeIn, ClassicSpinner, PageTransition, ImageLightboxTransition as PackageImageLightboxTransition, ThemeRevealTransition as PackageThemeRevealTransition, ThemeRevealToggle as PackageThemeRevealToggle, useThemeRevealTransition as usePackageThemeRevealTransition, triggerThemeRevealTransition, ThemeWaveTransition as PackageThemeWaveTransition, ThemeWaveToggle as PackageThemeWaveToggle, useThemeWaveTransition as usePackageThemeWaveTransition, triggerThemeWaveTransition, useWebHaptics, InfiniteMenu as PackageInfiniteMenu, InfiniteCardGrid as PackageInfiniteCardGrid, SpatialMusicGallery as PackageSpatialMusicGallery } from '@mova-ui/react';
 import '@mova-ui/react/styles.css';
 import { CalendarBlock, CanvasBlock, CameraBlock, WrappedBlock } from '@mova-ui/react/blocks';
 import '@mova-ui/react/blocks/styles.css';
@@ -106,15 +106,27 @@ import { AnimatedMegaMenu } from './src/components/mova/animated-mega-menu';
 import { InfiniteMenu, type InfiniteMenuItem } from './src/components/mova/infinite-menu';
 import { InfiniteCardGrid, type InfiniteCardGridItem } from './src/components/mova/infinite-card-grid';
 import { SpatialMusicGallery, type SpatialMusicTrack } from './src/components/mova/spatial-music-gallery';
+import { ImageLightboxTransition, type ImageLightboxItem } from './src/components/mova/image-lightbox-transition';
+import { ThemeRevealTransition, ThemeRevealToggle, useThemeRevealTransition, type ThemeRevealTheme } from './src/components/mova/theme-reveal-transition';
 import { ThemeWaveTransition, ThemeWaveToggle, useThemeWaveTransition, type ThemeWaveTheme } from './src/components/mova/theme-wave-transition';
 const musicTracks: SpatialMusicTrack[] = [{ id: 'local', title: 'Consumer music', artist: 'Mova', image: '/portrait.webp', duration: 18, src: '/audio/local.mp3' }];
 const galleryItems = [{ image: '/portrait.webp', title: 'Consumer gallery', description: 'Gallery detail', link: '/gallery' }] satisfies InfiniteCardGridItem[];
 const sphereItems: InfiniteMenuItem[] = galleryItems;
+const lightboxItems: ImageLightboxItem[] = [{ id: 'a', src: '/portrait.webp', alt: 'Portrait', title: 'portrait.webp' }, { id: 'b', src: '/landscape.webp', alt: 'Landscape', title: 'landscape.webp' }];
 function App() {
   const wave = useThemeWaveTransition({ duration: 950 });
   const packageWave = usePackageThemeWaveTransition();
+  const reveal = useThemeRevealTransition({ duration: 400, variant: 'circle' });
+  const packageReveal = usePackageThemeRevealTransition();
   const handleWave = (next: ThemeWaveTheme) => { void wave.trigger(next, () => {}); void packageWave.trigger(next, () => {}); void triggerThemeWaveTransition({ nextTheme: next, applyTheme: () => {} }); };
+  const handleReveal = (next: ThemeRevealTheme) => { void reveal.trigger(next, () => {}); void packageReveal.trigger(next, () => {}); void triggerThemeRevealTransition({ nextTheme: next, applyTheme: () => {} }); };
   return <FadeIn>
+    <PackageImageLightboxTransition items={lightboxItems} mode="scoped" switchTransition="slide-blur" />
+    <ImageLightboxTransition items={lightboxItems} mode="viewport" theme="dark" showFilmstrip />
+    <PackageThemeRevealTransition defaultTheme="light" duration={400} variant="circle" />
+    <PackageThemeRevealToggle theme="dark" variant="diamond" onThemeChange={handleReveal} />
+    <ThemeRevealTransition defaultTheme="dark" variant="star" fromCenter compact renderSurface={({ theme, toggle }) => <button type="button" onClick={toggle}>{theme}</button>} />
+    <ThemeRevealToggle defaultTheme="light" mode="viewport" />
     <PackageThemeWaveTransition defaultTheme="light" duration={950} />
     <PackageThemeWaveToggle theme="dark" onThemeChange={handleWave} />
     <ThemeWaveTransition defaultTheme="dark" compact renderSurface={({ theme, toggle }) => <button type="button" onClick={toggle}>{theme}</button>} />
