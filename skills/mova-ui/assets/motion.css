@@ -1,0 +1,16 @@
+/* Optional Mova motion defaults. Import once; preserve existing project tokens.
+   Components must implement their own reduced-motion behavior. */
+:root {
+  --mova-duration-feedback: 140ms;
+  --mova-duration-reveal: 220ms;
+  --mova-duration-dismiss: 160ms;
+  --mova-duration-spatial: 320ms;
+  --mova-stagger-step: 30ms;
+  --mova-stagger-budget: 180ms;
+  --mova-ease-arrive: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --mova-ease-state: cubic-bezier(0.4, 0, 0.2, 1);
+  --mova-distance-near: 4px;
+  --mova-distance-spatial: 12px;
+  --mova-scale-surface: 0.985;
+  --mova-blur-soft: 1px;
+}

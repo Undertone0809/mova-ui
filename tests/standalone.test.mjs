@@ -30,13 +30,13 @@ test('every editable component has a generated offline entry', () => {
 test('standalone package keeps the release version and explicit publish boundary', () => {
   const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
   const lock = JSON.parse(readFileSync('package-lock.json', 'utf8'));
-  assert.equal(pkg.version, '0.10.0');
-  assert.equal(Object.hasOwn(pkg, 'license'), false);
-  assert.equal(Object.hasOwn(lock.packages[''], 'license'), false);
+  assert.equal(pkg.version, '0.10.1');
+  assert.equal(pkg.license, 'MIT');
+  assert.equal(lock.packages[''].license, 'MIT');
   assert.equal(lock.version, pkg.version);
   assert.equal(lock.packages[''].name, pkg.name);
   assert.equal(lock.packages[''].version, pkg.version);
-  assert.deepEqual(pkg.files, ['dist/**/*.js', 'dist/**/*.d.ts', 'dist/styles.css', 'bin/mova.mjs', 'registry/manifest.json', 'registry/*.json', 'README.md', 'dist/blocks/**']);
+  assert.deepEqual(pkg.files, ['dist/**/*.js', 'dist/**/*.d.ts', 'dist/styles.css', 'bin/mova.mjs', 'registry/manifest.json', 'registry/*.json', 'README.md', 'LICENSE', 'dist/blocks/**']);
   assert.equal(pkg.scripts.build, 'node scripts/build.mjs');
   assert.ok(!pkg.workspaces);
   assert.ok(!pkg.dependencies.next);

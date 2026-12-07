@@ -1,20 +1,61 @@
-# Mova
+# Mova UI
 
-**Make interfaces feel alive.**
+**220+ open-source animated React components with zero Tailwind config, an offline source CLI, and a coding-agent motion skill.**
 
-React components for motion: entrance transitions, hover effects, text reveals, loading indicators, and scroll interactions. Import them as a library, or copy the source into your project with the bundled CLI.
+<p>
+  <a href="https://mova-ui.com">
+    <img src="https://raw.githubusercontent.com/Undertone0809/mova-ui/main/docs/social-preview.png" alt="Mova UI — 220+ Animated React Components preview" width="100%" />
+  </a>
+</p>
 
-This repository contains the complete reusable component library, catalog, offline source CLI, and interactive Blocks. Release candidates can be built and reviewed locally before publication.
+**[Live Previews (`mova-ui.com`)](https://mova-ui.com)** · **[Browse All Components](https://mova-ui.com/components)** · **[AI Agent Skill](https://mova-ui.com/skills)** · **[npm (`@mova-ui/react`)](https://www.npmjs.com/package/@mova-ui/react)** · **[MIT License](LICENSE)**
 
-## Install
+---
+
+## Why Mova UI
+
+- **220+ animated React components + 4 interactive Blocks** — View Transitions theme toggles, liquid glass surfaces, 3D spatial galleries, gesture cards, text animations, mono charts, and AI agent UI primitives.
+- **Zero Tailwind config required** — ships compiled component styles (`@mova-ui/react/styles.css`) without a global reset, so components work in Tailwind v3/v4 and non-Tailwind React apps alike.
+- **Offline source-copy CLI** — copy editable component source straight into your codebase with `npx @mova-ui/react add <component>` (bundles component sources with the package; works offline with `--skip-install`).
+- **Built for AI coding agents** — includes a dedicated motion skill ([`skills/mova-ui/SKILL.md`](skills/mova-ui/SKILL.md)) for Claude Code, Cursor, and Codex so agents pick real motion primitives and timing tokens instead of inventing brittle CSS.
+
+## Featured Components
+
+| Component | Category | Live Preview | Copy Source CLI |
+| --- | --- | --- | --- |
+| **Theme Reveal Transition** | View Transitions | [Live Demo](https://mova-ui.com/components/animations/theme-reveal-transition) | `npx @mova-ui/react add theme-reveal-transition` |
+| **Theme Wave Transition** | View Transitions | [Live Demo](https://mova-ui.com/components/animations/theme-wave-transition) | `npx @mova-ui/react add theme-wave-transition` |
+| **Liquid Glass Sheet** | Buttons & Surfaces | [Live Demo](https://mova-ui.com/components/buttons/liquid-glass-sheet) | `npx @mova-ui/react add liquid-glass-sheet` |
+| **Spatial Music Gallery** | 3D & Interactive | [Live Demo](https://mova-ui.com/components/3d/spatial-music-gallery) | `npx @mova-ui/react add spatial-music-gallery` |
+| **Calendar Day Card** | Cards | [Live Demo](https://mova-ui.com/components/cards/calendar-day-card) | `npx @mova-ui/react add calendar-day-card` |
+| **Gesture Range Slider** | Micro-interactions | [Live Demo](https://mova-ui.com/components/buttons/gesture-range-slider) | `npx @mova-ui/react add gesture-range-slider` |
+| **AI Prompt Bar** | AI Agents UI | [Live Demo](https://mova-ui.com/components/ai-agents/ai-prompt-bar) | `npx @mova-ui/react add ai-prompt-bar` |
+
+Explore the full interactive catalog at **[mova-ui.com/components](https://mova-ui.com/components)**.
+
+## Quick Start
 
 Requires Node.js 20+ and React / React DOM 18.2+ or 19.
+
+### 1. Copy Editable Source with the Offline CLI
+
+Run from a project directory containing `package.json`:
+
+```bash
+npx @mova-ui/react add glow-button
+npx @mova-ui/react add theme-reveal-transition
+npx @mova-ui/react list
+```
+
+The CLI writes the component source and `styles.css` into `src/components/mova` by default (customize with `--dir <path>`) and installs missing dependencies using your project's npm, pnpm, yarn, or bun. Import the copied stylesheet once. Pass `--skip-install` for offline copying, or `--overwrite` to replace an existing file. When redistributing copied component source, retain the MIT copyright and permission notice from [`LICENSE`](LICENSE) (and any per-file notices noted in [`docs/provenance/`](docs/provenance/)).
+
+### 2. Or Install as an npm Package
 
 ```bash
 npm install @mova-ui/react
 ```
 
-Import the CSS once in your app entry point. Mova ships compiled styles, so you do not need to configure Tailwind. The stylesheet includes component utilities without a global reset.
+Import `@mova-ui/react/styles.css` once at your app entry point — no Tailwind configuration needed:
 
 ```tsx
 import { FadeIn, GlowButton } from '@mova-ui/react';
@@ -31,30 +72,21 @@ export function Welcome() {
 }
 ```
 
-The package includes TypeScript declarations and an ESM entry point. In frameworks with React Server Components, use interactive components inside a client boundary.
+In frameworks with React Server Components (such as Next.js App Router), render interactive components inside a `'use client'` boundary.
 
-## Copy components
+### 3. Add the Motion Skill for Claude Code, Cursor & Codex
 
-Run the CLI from a project directory containing `package.json`:
+Install the bundled [`skills/mova-ui/SKILL.md`](skills/mova-ui/SKILL.md) directly from this repository:
 
 ```bash
-npx @mova-ui/react list
-npx @mova-ui/react add glow-button
-npx @mova-ui/react add fade-in --dir src/components/mova
-npx @mova-ui/react --help
+npx skills add Undertone0809/mova-ui
 ```
 
-The CLI copies component source and `styles.css` into `src/components/mova` by default. Missing dependencies are installed automatically using your project's npm, pnpm, yarn, or bun. Import the copied CSS once.
+More setup details and motion checklists are available at **[mova-ui.com/skills](https://mova-ui.com/skills)**.
 
-Component sources are bundled with the package. Use `--skip-install` for offline source copying; otherwise dependency installation updates your package manifest and lockfile. It refuses symlink targets and paths outside your project. Existing component files stay untouched unless you pass `--overwrite`.
+## Interactive Blocks
 
-The extended site catalog is generated into standalone JavaScript bundles stored in `.tsx` files with an explicit typecheck exemption. Original library components retain their TypeScript source; generated catalog bundles do not preserve their original prop types.
-
-See [Infinite collections](docs/infinite-collections.md) for the spherical menu and draggable card grid APIs, and [Spatial Music Gallery](docs/spatial-music-gallery.md) for the music collection and playback API.
-
-## Blocks
-
-Four self-contained interactive demos are available from a separate package entry point. They use fictional local data and need no backend, camera, microphone, or account service.
+Four self-contained interactive demos (`CalendarBlock`, `CanvasBlock`, `CameraBlock`, and `WrappedBlock`) are exported from `@mova-ui/react/blocks` with local data and bundled assets:
 
 ```tsx
 import { CalendarBlock, CanvasBlock, CameraBlock, WrappedBlock } from '@mova-ui/react/blocks';
@@ -65,47 +97,25 @@ export function CalendarDemo() {
 }
 ```
 
-Each Block accepts `thumbnail?: boolean`. Calendar supports event editing, Canvas supports local notes and voting, Camera develops a fictional photograph, and Wrapped creates a downloadable recap. Images ship with the package. The shared stylesheet imports fonts from npm dependencies and works with an ESM bundler such as Vite.
+For full source copying of Blocks (files and bundled assets), import `@mova-ui/react/blocks/sources.json`.
 
-For source copying, import `@mova-ui/react/blocks/sources.json`. Its `blocks` array contains each Block's `id`, `exportName`, `dependencies`, text `files` (`path`, `content`), and binary `assets` (`path`, `packagePath`). Install React DOM and the listed dependencies. Copy the text files and images with their relative paths, then import the component from its TSX file. The existing offline CLI inventory remains separate. Asset bytes are available through `@mova-ui/react/blocks/assets/*`.
+## Documentation & Guides
 
-## Development
-
-This repository contains the component library and CLI only. See [CONTRIBUTING.md](CONTRIBUTING.md) for standalone setup, source boundaries, and verification, and [the design contract](docs/design.md) for component behavior and accessibility.
-
-```bash
-npm ci --include=dev
-npm run build
-npm test
-npm run test:consumer
-# Run all checks:
-npm run verify
-```
-
-- `source-registry/` contains the editable components, hooks, and utilities. The classic toggle is stored as registry JSON.
-- `scripts/build.mjs` compiles the ESM bundle, strict TypeScript declarations, CSS, and offline registry.
-- `bin/mova.mjs` implements the source-copy CLI.
-- `install-catalog/` contains the reviewed CLI inputs listed in `public-registry.json`. Maintain these canonical inputs in this repository.
-- `tests/` covers package exports, CLI safety, and installation into a separate React consumer.
-
-The public inventory is explicitly allowlisted in `public-registry.json`, `catalog/manifest.json`, and `catalog/registry-bindings.json`. Bindings generate standalone CLI source from canonical catalog modules and preset props. Duplicate paths or component IDs are rejected by the build, and the finalized `registry/manifest.json` is the source of truth for the artifact's CLI IDs.
-
-The build recreates `dist/`, `registry/`, and `.generated/`. Do not edit those directories. Consumer verification packs the library, checks its file allowlist, installs it in a temporary project, then runs CLI commands, server rendering, strict typechecking, and a Vite production build.
-
-## Source catalog
-
-`catalog/` owns 153 reusable UI modules and 16 support files: cards, charts, metrics, forms, toggles, text effects, and CSS animation experiments. The package exports the explicit module allowlist through `@mova-ui/react/catalog/...` and includes canonical source records in its versioned manifest. These subpaths are separate from root exports and do not create additional CLI IDs. During the root build, `catalog/data/supportedRegistryIds.ts` is generated from the finalized `registry/manifest.json` component IDs; the checked-in catalog copy is only a standalone fallback. See [the catalog guide](catalog/README.md) for source development. Local artifact availability does not imply that this version has been published to npm.
-
-```bash
-npm ci --prefix catalog --include=dev
-npm --prefix catalog run verify
-```
+- [Interactive Playground & Docs](https://mova-ui.com)
+- [Infinite Collections API (`InfiniteMenu`, `InfiniteCardGrid`)](docs/infinite-collections.md)
+- [Spatial Music Gallery API](docs/spatial-music-gallery.md)
+- [Component Design Contract](docs/design.md)
+- [Contributing Guide](CONTRIBUTING.md)
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for build commands, independent consumer checks, source boundaries, and pull request guidance. Publication is a separate maintainer operation and requires an explicit release request.
+Contributions, bug fixes, and new motion primitives are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for local setup, build commands (`npm run verify`), and source provenance notes (`docs/provenance/`).
 
 ## References
 
 - [Magic UI](https://magicui.design/components/blur-fade)
 - [Amicro](https://github.com/Subhan-code/Amicro--Micro-transitions-)
+
+## License
+
+[MIT](LICENSE) © 2026 Zeeland (Mova UI). External packages and third-party references retain their own licenses and attributions; see [`docs/provenance/`](docs/provenance/).

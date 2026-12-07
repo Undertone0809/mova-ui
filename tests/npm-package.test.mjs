@@ -9,7 +9,7 @@ test('publishable package exposes real registry components, declarations and CSS
   const manifest = JSON.parse(readFileSync(`${pkg}/package.json`));
   assert.equal(manifest.name, '@mova-ui/react');
   assert.equal(manifest.private, false);
-  assert.equal(Object.hasOwn(manifest, 'license'), false);
+  assert.equal(manifest.license, 'MIT');
   assert.equal(manifest.repository.url, 'git+https://github.com/Undertone0809/mova-ui.git');
   const api = await import(`${pkg}/dist/index.js`);
   for (const name of ['GlowButton', 'FadeIn', 'ClassicSpinner', 'ClassicToggle', 'PageTransition', 'useWebHaptics']) assert.equal(typeof api[name], 'function', name);
