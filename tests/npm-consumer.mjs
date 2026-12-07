@@ -15,9 +15,10 @@ const run = (cmd, args, cwd = temp) => execFileSync(cmd, args, {cwd, encoding:'u
 try {
   const packed = JSON.parse(run('npm', ['pack', '.', '--ignore-scripts', '--json', '--pack-destination', temp], root))[0];
   for (const file of packed.files) {
-    assert.match(file.path, /^(package\.json|README\.md|bin\/mova\.mjs|registry\/[a-z0-9-]+\.json|dist\/(?:blocks\/assets\/ASSETS\.txt|blocks\/[\w./-]+\.(?:js|d\.ts|css|json|webp)|catalog\/[\w./-]+\.(?:js|d\.ts)|catalog-chunks\/[\w.-]+\.js|[\w/-]+\.d\.ts|index\.js|styles\.css))$/, file.path);
+    assert.match(file.path, /^(package\.json|README\.md|LICENSE|bin\/mova\.mjs|registry\/[a-z0-9-]+\.json|dist\/(?:blocks\/assets\/ASSETS\.txt|blocks\/[\w./-]+\.(?:js|d\.ts|css|json|webp)|catalog\/[\w./-]+\.(?:js|d\.ts)|catalog-chunks\/[\w.-]+\.js|[\w/-]+\.d\.ts|index\.js|styles\.css))$/, file.path);
   }
-  assert.equal(packed.files.some(file => /(?:^|\/)(?:LICENSE|LICENCE|NOTICE)(?:[./-]|$)/i.test(file.path)), false, 'no SDK or vendored license files in the prepared tarball');
+  assert.equal(packed.files.some(file => file.path === 'LICENSE'), true, 'root MIT LICENSE is packaged in the tarball');
+  assert.equal(packed.files.some(file => /\/(?:LICENSE|LICENCE|NOTICE)(?:[./-]|$)/i.test(file.path)), false, 'no nested or vendored license files in the prepared tarball');
   assert.equal(packed.files.some(file => /\.woff2$/.test(file.path)), false, 'font files remain external dependencies');
   console.log(`Pack allowlist PASS: ${packed.files.length} files, ${packed.size} compressed bytes`);
   writeFileSync(join(temp, 'package.json'), JSON.stringify({name:'mova-package-consumer', private:true, type:'module'}));

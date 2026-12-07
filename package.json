@@ -1,14 +1,21 @@
 {
   "name": "@mova-ui/react",
-  "version": "0.10.0",
-  "description": "Mova. Make interfaces feel alive. React motion components and an offline source CLI.",
+  "version": "0.10.1",
+  "license": "MIT",
+  "description": "220+ open-source animated React components with zero Tailwind config, offline source CLI, and a coding-agent motion skill.",
   "private": false,
   "type": "module",
   "keywords": [
     "react",
     "animation",
     "motion",
-    "components",
+    "ui-components",
+    "micro-interactions",
+    "typescript",
+    "design-system",
+    "claude-code",
+    "agent-skills",
+    "view-transitions",
     "mova"
   ],
   "engines": {
@@ -56,6 +63,7 @@
     "registry/manifest.json",
     "registry/*.json",
     "README.md",
+    "LICENSE",
     "dist/blocks/**"
   ],
   "sideEffects": [
@@ -106,5 +114,5 @@
   "bugs": {
     "url": "https://github.com/Undertone0809/mova-ui/issues"
   },
-  "homepage": "https://github.com/Undertone0809/mova-ui#readme"
+  "homepage": "https://mova-ui.com"
 }
