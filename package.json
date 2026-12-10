@@ -1,6 +1,6 @@
 {
   "name": "@mova-ui/react",
-  "version": "0.10.1",
+  "version": "0.10.2",
   "license": "MIT",
   "description": "220+ open-source animated React components with zero Tailwind config, offline source CLI, and a coding-agent motion skill.",
   "private": false,
