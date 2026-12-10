@@ -30,7 +30,7 @@ test('every editable component has a generated offline entry', () => {
 test('standalone package keeps the release version and explicit publish boundary', () => {
   const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
   const lock = JSON.parse(readFileSync('package-lock.json', 'utf8'));
-  assert.equal(pkg.version, '0.10.2');
+  assert.equal(pkg.version, '0.11.0');
   assert.equal(pkg.license, 'MIT');
   assert.equal(lock.packages[''].license, 'MIT');
   assert.equal(lock.version, pkg.version);

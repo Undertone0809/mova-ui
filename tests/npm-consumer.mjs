@@ -55,7 +55,7 @@ try {
   for (const id of ['imessage-chat', 'calendar-day-card', 'balance-bar-chart-card', 'liquid-glass-sheet', 'day-trading-order-ticket', 'voice-assistant-card']) {
     console.log(run('npx', ['--no-install', '@mova-ui/react', 'add', id]));
   }
-  for (const id of ['blur-fade', 'fold-panel', 'compare-slider', 'blur-carousel', 'long-press-context-menu', 'gesture-range-slider', 'split-view', 'animated-mega-menu', 'infinite-menu', 'infinite-card-grid', 'spatial-music-gallery', 'theme-wave-transition', 'theme-reveal-transition', 'image-lightbox-transition']) {
+  for (const id of ['blur-fade', 'fold-panel', 'compare-slider', 'blur-carousel', 'long-press-context-menu', 'gesture-range-slider', 'split-view', 'animated-mega-menu', 'infinite-menu', 'infinite-card-grid', 'spatial-music-gallery', 'theme-wave-transition', 'theme-reveal-transition', 'image-lightbox-transition', 'checkbox-list', 'password-strength', 'tag-input', 'otp-code', 'dynamic-menu', 'sidebar-collapse', 'profile-card', 'pull-to-refresh']) {
     assert.ok(list.includes(id), id);
     console.log(run('npx', ['--no-install', '@mova-ui/react', 'add', id]));
   }
@@ -80,7 +80,7 @@ try {
   console.log(run('node', ['--input-type=module','-e', `import React from 'react'; import {renderToString} from 'react-dom/server'; import * as ui from '@mova-ui/react'; const html=renderToString(React.createElement(ui.GlowButton,null,'Consumer proof')); if(!html.includes('Consumer proof')) throw new Error('SSR failed'); const galleries=[ui.InfiniteMenu,ui.InfiniteCardGrid,ui.SpatialMusicGallery]; for(const Component of galleries) { if(typeof Component!=='function') throw new Error('Missing gallery export'); const markup=renderToString(React.createElement(Component,{items:[{id:'consumer',image:'/portrait.webp',title:'Consumer gallery',artist:'Mova',duration:18}],height:400,count:6})); if(!markup.includes('Consumer gallery')) throw new Error('Gallery SSR failed'); } console.log('ESM imports/gallery SSR PASS:', Object.keys(ui).length, 'exports');`]));
   writeFileSync(join(temp,'App.tsx'), `import React from 'react';
 import { createRoot } from 'react-dom/client';
-import { BlurFade as PackageBlurFade, GlowButton, FadeIn, ClassicSpinner, PageTransition, ImageLightboxTransition as PackageImageLightboxTransition, ThemeRevealTransition as PackageThemeRevealTransition, ThemeRevealToggle as PackageThemeRevealToggle, useThemeRevealTransition as usePackageThemeRevealTransition, triggerThemeRevealTransition, ThemeWaveTransition as PackageThemeWaveTransition, ThemeWaveToggle as PackageThemeWaveToggle, useThemeWaveTransition as usePackageThemeWaveTransition, triggerThemeWaveTransition, useWebHaptics, InfiniteMenu as PackageInfiniteMenu, InfiniteCardGrid as PackageInfiniteCardGrid, SpatialMusicGallery as PackageSpatialMusicGallery } from '@mova-ui/react';
+import { BlurFade as PackageBlurFade, GlowButton, FadeIn, ClassicSpinner, PageTransition, ImageLightboxTransition as PackageImageLightboxTransition, ThemeRevealTransition as PackageThemeRevealTransition, ThemeRevealToggle as PackageThemeRevealToggle, useThemeRevealTransition as usePackageThemeRevealTransition, triggerThemeRevealTransition, ThemeWaveTransition as PackageThemeWaveTransition, ThemeWaveToggle as PackageThemeWaveToggle, useThemeWaveTransition as usePackageThemeWaveTransition, triggerThemeWaveTransition, useWebHaptics, InfiniteMenu as PackageInfiniteMenu, InfiniteCardGrid as PackageInfiniteCardGrid, SpatialMusicGallery as PackageSpatialMusicGallery, CheckboxList as PackageCheckboxList, PasswordStrength as PackagePasswordStrength, evaluatePasswordStrength, TagInput as PackageTagInput, OtpCode as PackageOtpCode, DynamicMenu as PackageDynamicMenu, SidebarCollapse as PackageSidebarCollapse, ProfileCard as PackageProfileCard, PullToRefresh as PackagePullToRefresh } from '@mova-ui/react';
 import '@mova-ui/react/styles.css';
 import { CalendarBlock, CanvasBlock, CameraBlock, WrappedBlock } from '@mova-ui/react/blocks';
 import '@mova-ui/react/blocks/styles.css';
@@ -109,6 +109,14 @@ import { InfiniteCardGrid, type InfiniteCardGridItem } from './src/components/mo
 import { SpatialMusicGallery, type SpatialMusicTrack } from './src/components/mova/spatial-music-gallery';
 import { ImageLightboxTransition, type ImageLightboxItem } from './src/components/mova/image-lightbox-transition';
 import { ThemeRevealTransition, ThemeRevealToggle, useThemeRevealTransition, type ThemeRevealTheme } from './src/components/mova/theme-reveal-transition';
+import { CheckboxList } from './src/components/mova/checkbox-list';
+import { PasswordStrength } from './src/components/mova/password-strength';
+import { TagInput } from './src/components/mova/tag-input';
+import { OtpCode } from './src/components/mova/otp-code';
+import { DynamicMenu } from './src/components/mova/dynamic-menu';
+import { SidebarCollapse } from './src/components/mova/sidebar-collapse';
+import { ProfileCard } from './src/components/mova/profile-card';
+import { PullToRefresh } from './src/components/mova/pull-to-refresh';
 import { ThemeWaveTransition, ThemeWaveToggle, useThemeWaveTransition, type ThemeWaveTheme } from './src/components/mova/theme-wave-transition';
 const musicTracks: SpatialMusicTrack[] = [{ id: 'local', title: 'Consumer music', artist: 'Mova', image: '/portrait.webp', duration: 18, src: '/audio/local.mp3' }];
 const galleryItems = [{ image: '/portrait.webp', title: 'Consumer gallery', description: 'Gallery detail', link: '/gallery' }] satisfies InfiniteCardGridItem[];
@@ -128,6 +136,22 @@ function App() {
     <PackageThemeRevealToggle theme="dark" variant="diamond" onThemeChange={handleReveal} />
     <ThemeRevealTransition defaultTheme="dark" variant="star" fromCenter compact renderSurface={({ theme, toggle }) => <button type="button" onClick={toggle}>{theme}</button>} />
     <ThemeRevealToggle defaultTheme="light" mode="viewport" />
+    <PackageCheckboxList theme="dark" />
+    <CheckboxList theme="light" defaultCheckedIds={['palette']} />
+    <PackagePasswordStrength theme="dark" />
+    <PasswordStrength theme="light" defaultValue="Test123!" onValueChange={(_, r) => { void evaluatePasswordStrength(r.label); }} />
+    <PackageTagInput theme="dark" />
+    <TagInput theme="light" defaultTags={['Motion']} />
+    <PackageOtpCode theme="dark" />
+    <OtpCode theme="light" defaultValue="482916" />
+    <PackageDynamicMenu theme="dark" />
+    <DynamicMenu theme="light" defaultOpen={false} />
+    <PackageSidebarCollapse theme="dark" />
+    <SidebarCollapse theme="light" defaultCollapsed />
+    <PackageProfileCard theme="dark" />
+    <ProfileCard theme="light" defaultFollowing />
+    <PackagePullToRefresh theme="dark" />
+    <PullToRefresh theme="light" />
     <PackageThemeWaveTransition defaultTheme="light" duration={950} />
     <PackageThemeWaveToggle theme="dark" onThemeChange={handleWave} />
     <ThemeWaveTransition defaultTheme="dark" compact renderSurface={({ theme, toggle }) => <button type="button" onClick={toggle}>{theme}</button>} />

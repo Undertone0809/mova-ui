@@ -8,13 +8,24 @@
     "hooks/use-web-haptics.ts",
     "lib/presets.ts",
     "lib/utils.ts",
+    "ui/ai/ai-approval-card.tsx",
+    "ui/ai/ai-code-block.tsx",
     "ui/ai/ai-context-meter.tsx",
+    "ui/ai/ai-fine-tune-card.tsx",
+    "ui/ai/ai-prompt-bar.tsx",
+    "ui/ai/ai-sidebar-nav.tsx",
     "ui/ai/ai-sources.tsx",
     "ui/ai/ai-suggestions.tsx",
     "ui/ai/ai-task-list.tsx",
     "ui/ai/ai-tool-call.tsx",
     "ui/ai/rudder-issue-board.tsx",
     "ui/animated-sidebar.tsx",
+    "ui/cards/balance-bar-chart-card.tsx",
+    "ui/cards/calendar-day-card.tsx",
+    "ui/cards/day-trading-order-ticket.tsx",
+    "ui/cards/imessage-chat.tsx",
+    "ui/cards/liquid-glass-sheet.tsx",
+    "ui/cards/voice-assistant-card.tsx",
     "ui/cursor/cursor-trail.tsx",
     "ui/cursor/mouse-follow.tsx",
     "ui/cursor/spotlight.tsx",
@@ -169,15 +180,43 @@
     "ui/loading/waveform-loader.tsx",
     "ui/loading/zig-zag-pulse.tsx",
     "ui/patterns/animated-mega-menu.tsx",
+    "ui/patterns/animated-tags.tsx",
     "ui/patterns/blur-carousel.tsx",
     "ui/patterns/compare-slider.tsx",
-    "ui/patterns/long-press-context-menu.tsx",
+    "ui/patterns/expanding-icon-tabs.tsx",
     "ui/patterns/fold-panel.tsx",
     "ui/patterns/gesture-range-slider.tsx",
-    "ui/patterns/split-view.tsx",
-    "ui/patterns/animated-tags.tsx",
-    "ui/patterns/expanding-icon-tabs.tsx",
     "ui/patterns/gooey-popover.tsx",
+    "ui/patterns/infinite-card-grid.tsx",
+    "ui/patterns/infinite-menu.tsx",
+    "ui/patterns/long-press-context-menu.tsx",
+    "ui/patterns/spatial-music-gallery.tsx",
+    "ui/patterns/split-view.tsx",
+    "ui/reference/checkbox-list.tsx",
+    "ui/reference/comet-card.tsx",
+    "ui/reference/container-scroll-animation.tsx",
+    "ui/reference/direction-aware-hover.tsx",
+    "ui/reference/draggable-card.tsx",
+    "ui/reference/dynamic-menu.tsx",
+    "ui/reference/expandable-card.tsx",
+    "ui/reference/flip-words.tsx",
+    "ui/reference/focus-cards.tsx",
+    "ui/reference/gooey-input.tsx",
+    "ui/reference/link-preview.tsx",
+    "ui/reference/notch.tsx",
+    "ui/reference/otp-code.tsx",
+    "ui/reference/password-strength.tsx",
+    "ui/reference/pixelated-canvas.tsx",
+    "ui/reference/profile-card.tsx",
+    "ui/reference/pull-to-refresh.tsx",
+    "ui/reference/sidebar-collapse.tsx",
+    "ui/reference/sticky-scroll-reveal.tsx",
+    "ui/reference/svg-mask-effect.tsx",
+    "ui/reference/tag-input.tsx",
+    "ui/reference/text-generate-effect.tsx",
+    "ui/reference/tooltip-card.tsx",
+    "ui/reference/typewriter-effect.tsx",
+    "ui/reference/vanish-input.tsx",
     "ui/scroll/progress-indicator.tsx",
     "ui/scroll/scroll-reveal.tsx",
     "ui/scroll/sticky-reveal.tsx",
@@ -189,38 +228,7 @@
     "ui/transitions/image-lightbox-transition.tsx",
     "ui/transitions/page-transition.tsx",
     "ui/transitions/theme-reveal-transition.tsx",
-    "ui/transitions/theme-wave-transition.tsx",
-    "ui/ai/ai-approval-card.tsx",
-    "ui/ai/ai-prompt-bar.tsx",
-    "ui/ai/ai-sidebar-nav.tsx",
-    "ui/ai/ai-code-block.tsx",
-    "ui/ai/ai-fine-tune-card.tsx",
-    "ui/cards/imessage-chat.tsx",
-    "ui/cards/calendar-day-card.tsx",
-    "ui/cards/balance-bar-chart-card.tsx",
-    "ui/cards/liquid-glass-sheet.tsx",
-    "ui/cards/day-trading-order-ticket.tsx",
-    "ui/cards/voice-assistant-card.tsx",
-    "ui/patterns/infinite-menu.tsx",
-    "ui/patterns/infinite-card-grid.tsx",
-    "ui/patterns/spatial-music-gallery.tsx",
-    "ui/reference/comet-card.tsx",
-    "ui/reference/container-scroll-animation.tsx",
-    "ui/reference/direction-aware-hover.tsx",
-    "ui/reference/draggable-card.tsx",
-    "ui/reference/expandable-card.tsx",
-    "ui/reference/flip-words.tsx",
-    "ui/reference/focus-cards.tsx",
-    "ui/reference/gooey-input.tsx",
-    "ui/reference/link-preview.tsx",
-    "ui/reference/notch.tsx",
-    "ui/reference/pixelated-canvas.tsx",
-    "ui/reference/sticky-scroll-reveal.tsx",
-    "ui/reference/svg-mask-effect.tsx",
-    "ui/reference/text-generate-effect.tsx",
-    "ui/reference/tooltip-card.tsx",
-    "ui/reference/typewriter-effect.tsx",
-    "ui/reference/vanish-input.tsx"
+    "ui/transitions/theme-wave-transition.tsx"
   ],
   "sharedStyles": [
     "ui/ai/ai-design-tokens.css"
@@ -448,38 +456,6 @@
     "zoom-out-text.json"
   ],
   "entryMetadata": {
-    "animated-mega-menu": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "blur-fade": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "blur-carousel": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "compare-slider": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "long-press-context-menu": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "fold-panel": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "gesture-range-slider": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "split-view": {
-      "tier": "free",
-      "previewMode": "client"
-    },
     "1": {
       "tier": "free",
       "previewMode": "client"
@@ -625,6 +601,38 @@
       "previewMode": "client"
     },
     "37": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "animated-mega-menu": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "blur-fade": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "blur-carousel": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "compare-slider": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "long-press-context-menu": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "fold-panel": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "gesture-range-slider": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "split-view": {
       "tier": "free",
       "previewMode": "client"
     },
@@ -2469,6 +2477,38 @@
       "previewMode": "client"
     },
     "theme-wave-transition": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "checkbox-list": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "dynamic-menu": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "otp-code": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "password-strength": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "profile-card": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "pull-to-refresh": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "sidebar-collapse": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "tag-input": {
       "tier": "free",
       "previewMode": "client"
     }
