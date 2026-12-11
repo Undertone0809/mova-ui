@@ -1,6 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import {
+  forwardRef,
+  useEffect,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type PointerEvent,
+} from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 
 export interface PullToRefreshItem {
@@ -10,6 +18,10 @@ export interface PullToRefreshItem {
   time: string;
   unread?: boolean;
   gradient?: string;
+}
+
+export interface PullToRefreshHandle {
+  refresh: () => void;
 }
 
 export interface PullToRefreshProps {
@@ -137,6 +149,9 @@ const PALETTES = {
   },
 } as const;
 
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
+
 function useStableReducedMotion(): boolean {
   const prefersReduced = useReducedMotion();
   const [mounted, setMounted] = useState(false);
@@ -154,15 +169,19 @@ function reconcileIncoming(
   return [incoming, ...withoutDuplicate.slice(0, 7)];
 }
 
-export function PullToRefresh({
-  title = "Inbox",
-  initialItems = DEFAULT_ITEMS,
-  onRefresh,
-  refreshDuration = 720,
-  threshold = 56,
-  theme = "dark",
-  className,
-}: PullToRefreshProps) {
+export const PullToRefresh = forwardRef<PullToRefreshHandle, PullToRefreshProps>(
+  function PullToRefresh(
+    {
+      title = "Inbox",
+      initialItems = DEFAULT_ITEMS,
+      onRefresh,
+      refreshDuration = 720,
+      threshold = 56,
+      theme = "dark",
+      className,
+    },
+    ref,
+  ) {
   const reduced = useStableReducedMotion();
   const safeThreshold = Math.max(24, threshold);
   const maxPull = Math.max(96, safeThreshold + 38);
@@ -180,18 +199,26 @@ export function PullToRefresh({
   const dragStartRef = useRef<{ x: number; y: number } | null>(null);
   const pointerIdRef = useRef<number | null>(null);
   const capturedRef = useRef(false);
+  const draggingRef = useRef(false);
+  const refreshingRef = useRef(false);
   const activePullRef = useRef(0);
   const poolIndexRef = useRef(0);
   const timerRef = useRef<number | null>(null);
   const refreshSeqRef = useRef(0);
   const mountedRef = useRef(true);
 
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
+      refreshingRef.current = false;
+      draggingRef.current = false;
+      pointerIdRef.current = null;
       refreshSeqRef.current += 1;
-      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+      if (timerRef.current !== null) {
+        window.clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
     };
   }, []);
 
@@ -225,7 +252,8 @@ export function PullToRefresh({
   const readyToRelease = pullY >= safeThreshold;
 
   const runRefresh = async () => {
-    if (refreshing) return;
+    if (!mountedRef.current || refreshingRef.current) return;
+    refreshingRef.current = true;
     const seq = ++refreshSeqRef.current;
     setRefreshing(true);
     setStatusError(false);
@@ -255,6 +283,7 @@ export function PullToRefresh({
       if (!mountedRef.current || refreshSeqRef.current !== seq) return;
 
       if (failed) {
+        refreshingRef.current = false;
         setRefreshing(false);
         setPullY(0);
         activePullRef.current = 0;
@@ -276,6 +305,7 @@ export function PullToRefresh({
         setItems((prev) => reconcileIncoming(prev, demoItem));
       }
 
+      refreshingRef.current = false;
       setRefreshing(false);
       setPullY(0);
       activePullRef.current = 0;
@@ -284,7 +314,31 @@ export function PullToRefresh({
     }, wait);
   };
 
+  const runRefreshRef = useRef(runRefresh);
+  useIsomorphicLayoutEffect(() => {
+    runRefreshRef.current = runRefresh;
+  });
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      refresh: () => {
+        if (
+          !mountedRef.current ||
+          refreshingRef.current ||
+          draggingRef.current ||
+          pointerIdRef.current !== null
+        ) {
+          return;
+        }
+        void runRefreshRef.current();
+      },
+    }),
+    [],
+  );
+
   const resetGesture = () => {
+    draggingRef.current = false;
     setDragging(false);
     dragStartRef.current = null;
     pointerIdRef.current = null;
@@ -322,6 +376,7 @@ export function PullToRefresh({
         return;
       }
       capturedRef.current = true;
+      draggingRef.current = true;
       setDragging(true);
       try {
         event.currentTarget.setPointerCapture(event.pointerId);
@@ -693,4 +748,7 @@ export function PullToRefresh({
       </div>
     </section>
   );
-}
+  },
+);
+
+PullToRefresh.displayName = "PullToRefresh";

@@ -141,7 +141,23 @@ test('Codex review regressions stay guarded across OTP, DynamicMenu, TagInput, S
   assert.match(controlledProfile, />100<\/span>/);
   assert.doesNotMatch(controlledProfile, />101<\/span>/);
 
-  // 6. PullToRefresh rows use keyboard-focusable buttons
+  // 6. PullToRefresh rows use keyboard-focusable buttons and exposes standard forwardRef handle
   const ptrMarkup = renderToStaticMarkup(React.createElement(PullToRefresh));
   assert.match(ptrMarkup, /Mark as read/);
+  const ptrEntry = manifest.components.find((item) => item.id === 'pull-to-refresh');
+  assert.ok(ptrEntry.exports.includes('PullToRefreshHandle'));
+  assert.match(readFileSync(resolve(root, 'dist/ui/reference/pull-to-refresh.d.ts'), 'utf8'), /interface PullToRefreshHandle/);
+
+  // 7. OtpCode supports standard optional controlled value / onValueChange without auto-demo leakage
+  const otpControlledPartial = renderToStaticMarkup(React.createElement(OtpCode, { value: '4829' }));
+  assert.match(otpControlledPartial, /value="4"/);
+  assert.match(otpControlledPartial, /value="9"/);
+  assert.doesNotMatch(otpControlledPartial, /Verified/);
+  const otpControlledFull = renderToStaticMarkup(React.createElement(OtpCode, { value: '482916' }));
+  assert.match(otpControlledFull, /Verified/);
+  const otpControlledMismatch = renderToStaticMarkup(
+    React.createElement(OtpCode, { value: '482916', expectedCode: '111111' }),
+  );
+  assert.doesNotMatch(otpControlledMismatch, /Verified/);
+  assert.match(readFileSync(resolve(root, 'dist/ui/reference/otp-code.d.ts'), 'utf8'), /onValueChange\?:/);
 });

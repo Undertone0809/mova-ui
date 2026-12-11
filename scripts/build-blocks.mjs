@@ -2,6 +2,7 @@ import { readFile, writeFile, mkdir, cp, readdir } from 'node:fs/promises';
 import { resolve, dirname, relative } from 'node:path';
 import { createHash } from 'node:crypto';
 import { build } from 'esbuild';
+import { normalizeUseClientDirective } from './use-client-directive.mjs';
 
 const components = [
   ['calendar', 'CalendarBlock'], ['canvas', 'CanvasBlock'],
@@ -44,13 +45,13 @@ export async function buildBlocks(pkg, generated, assertPublicContent) {
       if (/from ['"]@\//.test(content) || /['"]\/blocks\//.test(content)) throw new Error(`Nonportable Block import: ${path}`);
       return { path, content };
     }));
-    await writeFile(resolve(generated, 'blocks', `${exportName}.tsx`), '"use client";\n' + files[0].content);
+    await writeFile(resolve(generated, 'blocks', `${exportName}.tsx`), normalizeUseClientDirective(files[0].content, `${exportName}.tsx`));
     records.push({ id, exportName, dependencies: sourceDependencies, files: [...files, assetManifest], assets });
   }
   await cp(resolve(input, 'index.ts'), resolve(generated, 'blocks/index.ts'));
   await build({ entryPoints: [resolve(input, 'index.ts')], outfile: resolve(output, 'index.js'), bundle: true,
     format: 'esm', jsx: 'automatic', platform: 'browser', target: 'es2020', packages: 'external', loader: { '.css': 'empty' },
-    banner: { js: '"use client";' }, sourcemap: false, legalComments: 'none', logLevel: 'warning' });
+    sourcemap: false, legalComments: 'none', logLevel: 'warning' });
   const css = await Promise.all(['blocks-shared.css', ...components.map(([id]) => `${id}-block.css`)].map(path => readFile(resolve(input, path), 'utf8')));
   await writeFile(resolve(output, 'styles.css'), css.join('\n'));
   await writeFile(resolve(output, 'sources.json'), JSON.stringify({ schemaVersion: 1, blocks: records }, null, 2) + '\n');

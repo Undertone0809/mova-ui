@@ -6,6 +6,11 @@ import { createHash } from 'node:crypto';
 import { build } from 'esbuild';
 import ts from 'typescript';
 import { buildBlocks } from './build-blocks.mjs';
+import {
+  assertSingleUseClientDirective,
+  countUseClientDirectives,
+  normalizeUseClientDirective,
+} from './use-client-directive.mjs';
 
 const pkg = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const packageJson = JSON.parse(await readFile(resolve(pkg, 'package.json'), 'utf8'));
@@ -198,7 +203,6 @@ function assertPublicArtifactContent(sourcePath, content) {
 
 function bindingAdapterSource(binding) {
   return [
-    '"use client";',
     `import { ${binding.exportName} as MovaComponent } from ${JSON.stringify(`./${binding.sourcePath}`)};`,
     `const PRESET_PROPS = ${JSON.stringify(binding.props)};`,
     'export default function MovaComponentAdapter(props = {}) {',
@@ -229,7 +233,12 @@ async function buildBindingContent(id, binding) {
   });
   const output = result.outputFiles?.[0]?.text;
   if (!output) throw new Error(`Binding adapter produced no output: ${id}`);
-  return `// @ts-nocheck -- Generated JavaScript bundle; edit the maintained catalog source to retain TypeScript types.\n"use client";\n${normalizeMotionImport(output.replace(/\r\n/g, '\n'))}`;
+  const normalized = normalizeUseClientDirective(
+    `// @ts-nocheck -- Generated JavaScript bundle; edit the maintained catalog source to retain TypeScript types.\n${normalizeMotionImport(output.replace(/\r\n/g, '\n'))}`,
+    `${id}.tsx`,
+  );
+  assertSingleUseClientDirective(`registry-bindings/${id}`, normalized, `${id}.tsx`);
+  return normalized;
 }
 
 function generatedSupportedRegistrySource(ids) {
@@ -362,13 +371,17 @@ for (const entry of entries) {
   if (ids.has(id)) throw new Error(`Duplicate component ID: ${id}`);
   ids.add(id);
 
-  let content = '"use client";\n' + normalizeMotionImport((entry.content ?? await readFile(entry.source, 'utf8')).replace(/\r\n/g, '\n'));
+  let content = normalizeUseClientDirective(
+    normalizeMotionImport(entry.content ?? await readFile(entry.source, 'utf8')),
+    entry.path,
+  );
   if (AI_DESIGN_SYSTEM_COMPONENTS.has(id)) {
     const marker = JSON.stringify('__MOVA_AI_DESIGN_TOKENS__');
     if (!content.includes(marker)) throw new Error(`AI component is missing its embedded design token marker: ${id}`);
     content = content.replaceAll(marker, JSON.stringify(aiDesignTokens));
   }
   assertPublicArtifactContent(entry.path, content);
+  assertSingleUseClientDirective(entry.path, content, entry.path);
   if (entry.path.startsWith('ui/text/')) {
     content = content
       .replace('import { motion }', 'import { motion, type Variants }')
@@ -418,10 +431,12 @@ for (const file of publicConfig.catalogEntries) {
     }
   }
 
+  const catalogContent = normalizeUseClientDirective(normalizeMotionImport(item.content), item.file ?? `${item.id}.tsx`);
+  assertSingleUseClientDirective(`install-catalog/${file}`, catalogContent, item.file ?? `${item.id}.tsx`);
   const normalized = publicEntry({
     id: item.id,
     file: item.file,
-    content: normalizeMotionImport(item.content),
+    content: catalogContent,
     dependencies: item.dependencies,
     exports: item.exports,
     usage: item.usage,
@@ -476,8 +491,9 @@ for (const sourcePath of catalogModulePaths) {
   const rawContent = sourcePath === 'data/supportedRegistryIds.ts'
     ? generatedSupportedRegistrySource(publicComponentIds)
     : await readFile(filePath, 'utf8');
-  const content = '"use client";\n' + normalizeMotionImport(rawContent.replace(/\r\n/g, '\n'));
+  const content = normalizeUseClientDirective(normalizeMotionImport(rawContent), sourcePath);
   assertPublicArtifactContent(sourcePath, content);
+  assertSingleUseClientDirective(`catalog/${sourcePath}`, content, sourcePath);
 
   const imports = moduleSpecifiers(content, sourcePath);
   for (const name of imports) {
@@ -519,7 +535,7 @@ const unknownMetadata = Object.keys(publicConfig.entryMetadata ?? {}).filter((id
 if (unknownMetadata.length) throw new Error(`Public metadata has unknown component IDs: ${unknownMetadata.join(', ')}`);
 
 const blocks = await buildBlocks(pkg, source, assertPublicArtifactContent);
-await writeFile(resolve(source, 'index.ts'), '"use client";\n' + index.sort().join('\n') + '\n');
+await writeFile(resolve(source, 'index.ts'), index.sort().join('\n') + '\n');
 await writeFile(resolve(source, 'tsconfig.json'), JSON.stringify({
   compilerOptions: {
     target: 'ES2022',
@@ -567,6 +583,16 @@ await build({
   legalComments: 'none',
   logLevel: 'warning',
 });
+
+assertSingleUseClientDirective('dist/index.js', await readFile(resolve(pkg, 'dist/index.js'), 'utf8'), 'index.js');
+assertSingleUseClientDirective('dist/blocks/index.js', await readFile(resolve(pkg, 'dist/blocks/index.js'), 'utf8'), 'index.js');
+for (const distFile of (await walk(resolve(pkg, 'dist'))).filter((filePath) => filePath.endsWith('.js'))) {
+  const relPath = relative(pkg, distFile);
+  const count = countUseClientDirectives(await readFile(distFile, 'utf8'), relPath);
+  if (count > 1) {
+    throw new Error(`Duplicate "use client"; directive in built bundle ${relPath} (found ${count}).`);
+  }
+}
 
 // Tailwind utilities and tokens only: deliberately no global preflight or site CSS.
 const tailwindSourceDir = resolve(source, 'tailwind-sources');

@@ -2,6 +2,7 @@
 
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type ClipboardEvent,
@@ -16,6 +17,8 @@ export interface OtpCodeProps {
   destination?: string;
   expectedCode?: string;
   defaultValue?: string;
+  value?: string;
+  onValueChange?: (value: string) => void;
   status?: OtpCodeStatus;
   autoVerify?: boolean;
   verifiedLabel?: string;
@@ -61,6 +64,9 @@ const PALETTES = {
   },
 } as const;
 
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
+
 function useStableReducedMotion(): boolean {
   const prefersReduced = useReducedMotion();
   const [mounted, setMounted] = useState(false);
@@ -80,6 +86,8 @@ export function OtpCode({
   destination = "you@mail.com",
   expectedCode,
   defaultValue = "",
+  value: controlledValue,
+  onValueChange,
   status: controlledStatus,
   autoVerify,
   verifiedLabel = "Verified",
@@ -91,20 +99,32 @@ export function OtpCode({
 }: OtpCodeProps) {
   const reduced = useStableReducedMotion();
   const clampedLength = Math.max(4, Math.min(8, length));
+  const isControlled = controlledValue !== undefined;
   const shouldAutoVerify =
     autoVerify ?? (controlledStatus === undefined && !onComplete);
 
-  const [digits, setDigits] = useState<string[]>(() =>
-    buildDigits(defaultValue, clampedLength),
+  const [slotDigits, setSlotDigits] = useState<string[]>(() =>
+    buildDigits(controlledValue ?? defaultValue, clampedLength),
   );
+  const normalizedControlledValue = isControlled
+    ? buildDigits(controlledValue, clampedLength).join("")
+    : undefined;
+  const digits = isControlled
+    ? slotDigits.length === clampedLength &&
+      slotDigits.join("") === normalizedControlledValue
+      ? slotDigits
+      : buildDigits(controlledValue, clampedLength)
+    : slotDigits;
+
   const [activeIndex, setActiveIndex] = useState<number>(() => {
-    const initial = buildDigits(defaultValue, clampedLength);
+    const initial = buildDigits(controlledValue ?? defaultValue, clampedLength);
     const firstEmpty = initial.findIndex((d) => !d);
     return firstEmpty === -1 ? clampedLength - 1 : firstEmpty;
   });
   const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
+  const focusedIndexRef = useRef<number | null>(null);
   const [internalStatus, setInternalStatus] = useState<OtpCodeStatus>(() => {
-    const initial = buildDigits(defaultValue, clampedLength);
+    const initial = buildDigits(controlledValue ?? defaultValue, clampedLength);
     if (!initial.every(Boolean)) return "idle";
     if (expectedCode !== undefined) {
       return initial.join("") === expectedCode ? "verified" : "idle";
@@ -117,6 +137,8 @@ export function OtpCode({
   const errorTimerRef = useRef<number | null>(null);
   const attemptSeqRef = useRef(0);
   const mountedRef = useRef(true);
+  const slotDigitsRef = useRef(digits);
+  const onValueChangeRef = useRef(onValueChange);
   const palette = PALETTES[theme];
 
   const status = controlledStatus ?? internalStatus;
@@ -128,29 +150,24 @@ export function OtpCode({
     }
   };
 
-  useEffect(() => {
+  const updateDigits = (nextDigits: string[]) => {
+    slotDigitsRef.current = nextDigits;
+    setSlotDigits(nextDigits);
+    onValueChangeRef.current?.(nextDigits.join(""));
+  };
+
+  useIsomorphicLayoutEffect(() => {
+    slotDigitsRef.current = digits;
+    onValueChangeRef.current = onValueChange;
+  });
+
+  useIsomorphicLayoutEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
       clearPendingErrorReset();
     };
   }, []);
-
-  // Reconcile entry & status when challenge length or expectedCode changes
-  const prevChallengeRef = useRef({ clampedLength, expectedCode });
-  useEffect(() => {
-    if (
-      prevChallengeRef.current.clampedLength !== clampedLength ||
-      prevChallengeRef.current.expectedCode !== expectedCode
-    ) {
-      prevChallengeRef.current = { clampedLength, expectedCode };
-      attemptSeqRef.current += 1;
-      clearPendingErrorReset();
-      setDigits(Array.from({ length: clampedLength }, () => ""));
-      setActiveIndex(0);
-      setInternalStatus("idle");
-    }
-  }, [clampedLength, expectedCode]);
 
   const focusSlot = (index: number) => {
     const clamped = Math.max(0, Math.min(clampedLength - 1, index));
@@ -167,9 +184,9 @@ export function OtpCode({
     errorTimerRef.current = window.setTimeout(() => {
       errorTimerRef.current = null;
       if (!mountedRef.current || attemptSeqRef.current !== seq) return;
-      setDigits(Array.from({ length: clampedLength }, () => ""));
+      updateDigits(Array.from({ length: clampedLength }, () => ""));
       setInternalStatus("idle");
-      if (focusedIndex !== null) {
+      if (focusedIndexRef.current !== null) {
         focusSlot(0);
       } else {
         setActiveIndex(0);
@@ -235,6 +252,8 @@ export function OtpCode({
       if (shouldAutoVerify) {
         setInternalStatus("verified");
         onVerify?.(code);
+      } else {
+        setInternalStatus("idle");
       }
       return;
     }
@@ -242,8 +261,83 @@ export function OtpCode({
     if (shouldAutoVerify) {
       setInternalStatus("verified");
       onVerify?.(code);
+    } else {
+      setInternalStatus("idle");
     }
   };
+
+  const evaluateCompletionRef = useRef(evaluateCompletion);
+  useIsomorphicLayoutEffect(() => {
+    evaluateCompletionRef.current = evaluateCompletion;
+  });
+
+  // Reconcile entry & status in a single effect when challenge or controlled value changes
+  const prevSyncRef = useRef({
+    clampedLength,
+    expectedCode,
+    isControlled,
+    normalizedControlledValue,
+  });
+  useEffect(() => {
+    const prev = prevSyncRef.current;
+    const challengeChanged =
+      prev.clampedLength !== clampedLength ||
+      prev.expectedCode !== expectedCode;
+    const valueChanged =
+      isControlled &&
+      (prev.isControlled !== isControlled ||
+        prev.normalizedControlledValue !== normalizedControlledValue);
+
+    prevSyncRef.current = {
+      clampedLength,
+      expectedCode,
+      isControlled,
+      normalizedControlledValue,
+    };
+
+    if (!challengeChanged && !valueChanged) return;
+
+    attemptSeqRef.current += 1;
+    clearPendingErrorReset();
+
+    if (!isControlled) {
+      const hadDigits = slotDigitsRef.current.some(Boolean);
+      const empty = Array.from({ length: clampedLength }, () => "");
+      slotDigitsRef.current = empty;
+      setSlotDigits(empty);
+      setActiveIndex(0);
+      setInternalStatus("idle");
+      if (hadDigits) {
+        onValueChangeRef.current?.("");
+      }
+      return;
+    }
+
+    const preserveCurrentSlots =
+      !challengeChanged &&
+      slotDigitsRef.current.length === clampedLength &&
+      slotDigitsRef.current.join("") === normalizedControlledValue;
+    const nextDigits = preserveCurrentSlots
+      ? slotDigitsRef.current
+      : buildDigits(normalizedControlledValue ?? "", clampedLength);
+
+    if (!preserveCurrentSlots) {
+      slotDigitsRef.current = nextDigits;
+      setSlotDigits(nextDigits);
+    }
+
+    if (focusedIndexRef.current === null || challengeChanged) {
+      const firstEmpty = nextDigits.findIndex((d) => !d);
+      setActiveIndex(firstEmpty === -1 ? clampedLength - 1 : firstEmpty);
+    }
+
+    if (!nextDigits.every(Boolean)) {
+      setInternalStatus("idle");
+      return;
+    }
+
+    evaluateCompletionRef.current(nextDigits);
+  }, [clampedLength, expectedCode, isControlled, normalizedControlledValue]);
 
   const handleDigitChange = (index: number, raw: string) => {
     if (status === "verified" || status === "verifying") return;
@@ -252,8 +346,8 @@ export function OtpCode({
     if (!numeric) {
       const next = [...digits];
       next[index] = "";
-      setDigits(next);
-      setInternalStatus("idle");
+      updateDigits(next);
+      if (!isControlled) setInternalStatus("idle");
       return;
     }
 
@@ -264,9 +358,9 @@ export function OtpCode({
         numeric[0] === prevDigit ? numeric[1] : numeric[0];
       const next = [...digits];
       next[index] = replacement;
-      setDigits(next);
+      updateDigits(next);
       if (index < clampedLength - 1) focusSlot(index + 1);
-      evaluateCompletion(next);
+      if (!isControlled) evaluateCompletion(next);
       return;
     }
 
@@ -277,19 +371,19 @@ export function OtpCode({
       chars.forEach((char, offset) => {
         next[start + offset] = char;
       });
-      setDigits(next);
+      updateDigits(next);
       const nextFocus = Math.min(clampedLength - 1, start + chars.length);
       focusSlot(nextFocus);
-      evaluateCompletion(next);
+      if (!isControlled) evaluateCompletion(next);
       return;
     }
 
     next[index] = numeric;
-    setDigits(next);
+    updateDigits(next);
     if (index < clampedLength - 1) {
       focusSlot(index + 1);
     }
-    evaluateCompletion(next);
+    if (!isControlled) evaluateCompletion(next);
   };
 
   const handleKeyDown = (index: number, event: KeyboardEvent<HTMLInputElement>) => {
@@ -301,12 +395,12 @@ export function OtpCode({
       const next = [...digits];
       if (next[index]) {
         next[index] = "";
-        setDigits(next);
-        setInternalStatus("idle");
+        updateDigits(next);
+        if (!isControlled) setInternalStatus("idle");
       } else if (index > 0) {
         next[index - 1] = "";
-        setDigits(next);
-        setInternalStatus("idle");
+        updateDigits(next);
+        if (!isControlled) setInternalStatus("idle");
         focusSlot(index - 1);
       }
     } else if (event.key === "ArrowLeft" && index > 0) {
@@ -335,20 +429,22 @@ export function OtpCode({
       chars.forEach((char, offset) => {
         next[index + offset] = char;
       });
-      setDigits(next);
+      updateDigits(next);
       focusSlot(Math.min(clampedLength - 1, index + chars.length));
     } else {
-      setDigits(next);
+      updateDigits(next);
       focusSlot(clampedLength - 1);
     }
-    evaluateCompletion(next);
+    if (!isControlled) evaluateCompletion(next);
   };
 
   const handleReset = () => {
     attemptSeqRef.current += 1;
     clearPendingErrorReset();
-    setDigits(Array.from({ length: clampedLength }, () => ""));
-    setInternalStatus("idle");
+    updateDigits(Array.from({ length: clampedLength }, () => ""));
+    if (!isControlled) {
+      setInternalStatus("idle");
+    }
     window.requestAnimationFrame(() => focusSlot(0));
   };
 
@@ -447,10 +543,14 @@ export function OtpCode({
                 onPaste={(e) => handlePaste(index, e)}
                 onFocus={(e) => {
                   setActiveIndex(index);
+                  focusedIndexRef.current = index;
                   setFocusedIndex(index);
                   e.currentTarget.select();
                 }}
-                onBlur={() => setFocusedIndex((prev) => (prev === index ? null : prev))}
+                onBlur={() => {
+                  if (focusedIndexRef.current === index) focusedIndexRef.current = null;
+                  setFocusedIndex((prev) => (prev === index ? null : prev));
+                }}
                 style={{
                   position: "absolute",
                   inset: 0,
