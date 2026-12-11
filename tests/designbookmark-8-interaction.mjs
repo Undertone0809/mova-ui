@@ -161,6 +161,30 @@ const root = createRoot(container);
   assert.match(container.textContent, /Fresh ping/);
   assert.match(container.textContent, /Updated just now/);
 
+  // cancel() aborts an in-flight refresh synchronously, prevents stale item insertion, and allows immediate drag takeover
+  let resolveCancelled;
+  const onCancellableRefresh = () => new Promise((r) => { resolveCancelled = r; });
+  const cancelRef = React.createRef();
+  await React.act(() => root.render(null));
+  await React.act(() => root.render(React.createElement(PullToRefresh, { ref: cancelRef, onRefresh: onCancellableRefresh, refreshDuration: 60 })));
+  assert.equal(typeof cancelRef.current.cancel, 'function');
+  await React.act(() => cancelRef.current.refresh());
+  assert.match(container.textContent, /Refreshing/);
+  const cancelRegion = container.querySelector('[role="region"]');
+  await React.act(() => {
+    cancelRef.current.cancel();
+    // Immediately start a pull gesture in the same turn (before React re-renders state)
+    cancelRegion.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: 50, clientY: 50, pointerId: 9, isPrimary: true }));
+    cancelRegion.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: 50, clientY: 160, pointerId: 9, isPrimary: true }));
+  });
+  assert.match(container.textContent, /Release to refresh|Pull to refresh/);
+  await React.act(async () => {
+    cancelRegion.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true, clientX: 50, clientY: 160, pointerId: 9, isPrimary: true }));
+    resolveCancelled({ id: 'stale-cancelled', title: 'Stale item', preview: 'Must not appear', time: 'now', unread: true });
+    await new Promise((r) => setTimeout(r, 120));
+  });
+  assert.doesNotMatch(container.textContent, /Stale item/, 'cancelled refresh must never insert stale item');
+
   // Detached handle after unmount must not invoke onRefresh
   await React.act(() => root.render(null));
   await React.act(() => savedHandle.refresh());

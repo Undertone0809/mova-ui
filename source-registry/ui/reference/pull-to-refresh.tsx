@@ -22,6 +22,7 @@ export interface PullToRefreshItem {
 
 export interface PullToRefreshHandle {
   refresh: () => void;
+  cancel: () => void;
 }
 
 export interface PullToRefreshProps {
@@ -314,9 +315,26 @@ export const PullToRefresh = forwardRef<PullToRefreshHandle, PullToRefreshProps>
     }, wait);
   };
 
+  const cancelRefresh = () => {
+    if (!refreshingRef.current && timerRef.current === null) return;
+    refreshSeqRef.current += 1;
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    refreshingRef.current = false;
+    setRefreshing(false);
+    setPullY(0);
+    activePullRef.current = 0;
+    setStatusError(false);
+    setStatusLabel("Pull to refresh");
+  };
+
   const runRefreshRef = useRef(runRefresh);
+  const cancelRefreshRef = useRef(cancelRefresh);
   useIsomorphicLayoutEffect(() => {
     runRefreshRef.current = runRefresh;
+    cancelRefreshRef.current = cancelRefresh;
   });
 
   useImperativeHandle(
@@ -333,6 +351,9 @@ export const PullToRefresh = forwardRef<PullToRefreshHandle, PullToRefreshProps>
         }
         void runRefreshRef.current();
       },
+      cancel: () => {
+        cancelRefreshRef.current();
+      },
     }),
     [],
   );
@@ -348,7 +369,7 @@ export const PullToRefresh = forwardRef<PullToRefreshHandle, PullToRefreshProps>
   };
 
   const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    if (refreshing || pointerIdRef.current !== null) return;
+    if (refreshingRef.current || pointerIdRef.current !== null) return;
     if (!event.isPrimary) return;
     if (listRef.current && listRef.current.scrollTop > 0) return;
 
@@ -359,7 +380,7 @@ export const PullToRefresh = forwardRef<PullToRefreshHandle, PullToRefreshProps>
 
   const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
     if (
-      refreshing ||
+      refreshingRef.current ||
       dragStartRef.current === null ||
       event.pointerId !== pointerIdRef.current
     ) {
