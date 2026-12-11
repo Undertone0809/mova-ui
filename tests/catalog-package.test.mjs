@@ -83,7 +83,7 @@ test('catalog manifest and package outputs stay on the reviewed module allowlist
 
   const { artifactHash, ...payload } = manifest;
   assert.equal(artifactHash, sha256(JSON.stringify(payload)));
-  assert.equal(pkg.version, '0.11.0');
+  assert.equal(pkg.version, '0.11.1');
   assert.deepEqual(pkg.exports['./catalog/*'], {
     types: './dist/catalog/*.d.ts',
     import: './dist/catalog/*.js',

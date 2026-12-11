@@ -1,88 +1,91 @@
 # Mova UI
 
-**220+ open-source animated React components with zero Tailwind config, an offline source CLI, and a coding-agent motion skill.**
+**Motion craft for React, built for humans and coding agents.**
+
+220+ interactive React motion components, AI-native UI primitives, and a motion skill for Claude Code, Cursor, and Codex. Preview live, tune by hand, or hand a component link to your coding agent so AI-built UI stops feeling stiff.
 
 <p>
   <a href="https://mova-ui.com">
-    <img src="https://raw.githubusercontent.com/Undertone0809/mova-ui/main/docs/social-preview.png" alt="Mova UI — 220+ Animated React Components preview" width="100%" />
+    <img src="https://raw.githubusercontent.com/Undertone0809/mova-ui/main/docs/readme-hero.gif" alt="Mova UI live interactive React motion components preview" width="100%" />
   </a>
 </p>
 
-**[Live Previews (`mova-ui.com`)](https://mova-ui.com)** · **[Browse All Components](https://mova-ui.com/components)** · **[AI Agent Skill](https://mova-ui.com/skills)** · **[npm (`@mova-ui/react`)](https://www.npmjs.com/package/@mova-ui/react)** · **[MIT License](LICENSE)**
+**[Live Playground (`mova-ui.com`)](https://mova-ui.com)** · **[Browse 220+ Components](https://mova-ui.com/components/all)** · **[Agent Motion Skill](https://mova-ui.com/skills)** · **[Liquid Glass Generator](https://mova-ui.com/tools/liquid-glass)** · **[Discover 106 References](https://mova-ui.com/discover)** · **[npm (`@mova-ui/react`)](https://www.npmjs.com/package/@mova-ui/react)**
 
 ---
-
-## Why Mova UI
-
-- **220+ animated React components + 4 interactive Blocks** — View Transitions theme toggles, liquid glass surfaces, 3D spatial galleries, gesture cards, text animations, mono charts, and AI agent UI primitives.
-- **Zero Tailwind config required** — ships compiled component styles (`@mova-ui/react/styles.css`) without a global reset, so components work in Tailwind v3/v4 and non-Tailwind React apps alike.
-- **Offline source-copy CLI** — copy editable component source straight into your codebase with `npx @mova-ui/react add <component>` (bundles component sources with the package; works offline with `--skip-install`).
-- **Built for AI coding agents** — includes a dedicated motion skill ([`skills/mova-ui/SKILL.md`](skills/mova-ui/SKILL.md)) for Claude Code, Cursor, and Codex so agents pick real motion primitives and timing tokens instead of inventing brittle CSS.
-
-## Featured Components
-
-| Component | Category | Live Preview | Copy Source CLI |
-| --- | --- | --- | --- |
-| **Theme Reveal Transition** | View Transitions | [Live Demo](https://mova-ui.com/components/animations/theme-reveal-transition) | `npx @mova-ui/react add theme-reveal-transition` |
-| **Theme Wave Transition** | View Transitions | [Live Demo](https://mova-ui.com/components/animations/theme-wave-transition) | `npx @mova-ui/react add theme-wave-transition` |
-| **Liquid Glass Sheet** | Buttons & Surfaces | [Live Demo](https://mova-ui.com/components/buttons/liquid-glass-sheet) | `npx @mova-ui/react add liquid-glass-sheet` |
-| **Spatial Music Gallery** | 3D & Interactive | [Live Demo](https://mova-ui.com/components/3d/spatial-music-gallery) | `npx @mova-ui/react add spatial-music-gallery` |
-| **Calendar Day Card** | Cards | [Live Demo](https://mova-ui.com/components/cards/calendar-day-card) | `npx @mova-ui/react add calendar-day-card` |
-| **Gesture Range Slider** | Micro-interactions | [Live Demo](https://mova-ui.com/components/buttons/gesture-range-slider) | `npx @mova-ui/react add gesture-range-slider` |
-| **AI Prompt Bar** | AI Agents UI | [Live Demo](https://mova-ui.com/components/ai-agents/ai-prompt-bar) | `npx @mova-ui/react add ai-prompt-bar` |
-
-Explore the full interactive catalog at **[mova-ui.com/components](https://mova-ui.com/components)**.
 
 ## Quick Start
 
 Requires Node.js 20+ and React / React DOM 18.2+ or 19.
 
-### 1. Copy Editable Source with the Offline CLI
-
-Run from a project directory containing `package.json`:
-
-```bash
-npx @mova-ui/react add glow-button
-npx @mova-ui/react add theme-reveal-transition
-npx @mova-ui/react list
-```
-
-The CLI writes the component source and `styles.css` into `src/components/mova` by default (customize with `--dir <path>`) and installs missing dependencies using your project's npm, pnpm, yarn, or bun. Import the copied stylesheet once. Pass `--skip-install` for offline copying, or `--overwrite` to replace an existing file. When redistributing copied component source, retain the MIT copyright and permission notice from [`LICENSE`](LICENSE) (and any per-file notices noted in [`docs/provenance/`](docs/provenance/)).
-
-### 2. Or Install as an npm Package
-
-```bash
-npm install @mova-ui/react
-```
-
-Import `@mova-ui/react/styles.css` once at your app entry point — no Tailwind configuration needed:
-
-```tsx
-import { FadeIn, GlowButton } from '@mova-ui/react';
-import '@mova-ui/react/styles.css';
-
-export function Welcome() {
-  return (
-    <FadeIn>
-      <GlowButton onClick={() => console.log('Hello!')}>
-        Try Mova
-      </GlowButton>
-    </FadeIn>
-  );
-}
-```
-
-In frameworks with React Server Components (such as Next.js App Router), render interactive components inside a `'use client'` boundary.
-
-### 3. Add the Motion Skill for Claude Code, Cursor & Codex
-
-Install the bundled [`skills/mova-ui/SKILL.md`](skills/mova-ui/SKILL.md) directly from this repository:
+### 1. Give Your Coding Agent the Mova Motion Skill (Claude Code, Cursor & Codex)
 
 ```bash
 npx skills add Undertone0809/mova-ui
 ```
 
-More setup details and motion checklists are available at **[mova-ui.com/skills](https://mova-ui.com/skills)**.
+Then ask your agent in plain language with any component link or interaction goal:
+
+```text
+Use the Mova skill to integrate https://mova-ui.com/components/animations/theme-reveal-transition and match our app's styling.
+```
+
+The bundled [`skills/mova-ui/SKILL.md`](skills/mova-ui/SKILL.md) equips coding agents with component discovery, spring and timing guidance, reduced-motion checks, and source-level integration instead of improvising brittle keyframes. See **[mova-ui.com/skills](https://mova-ui.com/skills)** for offline bundles and review prompts.
+
+### 2. Copy Editable Component Source with the CLI
+
+Run from a project directory containing `package.json`:
+
+```bash
+npx @mova-ui/react add theme-reveal-transition
+npx @mova-ui/react add liquid-glass-sheet
+npx @mova-ui/react list
+```
+
+The CLI writes editable TSX source and `styles.css` into `src/components/mova` by default (customize with `--dir <path>`) and installs missing dependencies with npm, pnpm, yarn, or bun. Import the copied stylesheet once. Pass `--skip-install` for offline copying from a local cache, or `--overwrite` to replace an existing file.
+
+### 3. Or Install as an npm Package
+
+```bash
+npm install @mova-ui/react
+```
+
+Import `@mova-ui/react/styles.css` once at your app entry point:
+
+```tsx
+import { ThemeRevealTransition } from '@mova-ui/react';
+import '@mova-ui/react/styles.css';
+
+export function ThemeRevealDemo() {
+  return <ThemeRevealTransition />;
+}
+```
+
+In frameworks with React Server Components (such as Next.js App Router), render interactive components inside a `'use client'` boundary.
+
+---
+
+## What's Inside
+
+- **Tactile motion & optical surfaces**: Native View Transitions dark-mode reveals, SVG RGB chromatic dispersion Liquid Glass (with an interactive online generator), spring-driven gesture cards, micro-interaction controls, and 3D spatial galleries.
+- **Built for AI coding workflows**: Install `skills/mova-ui/SKILL.md` once so Claude Code, Cursor, or Codex can read live Mova references, select real motion primitives, adapt them to your design tokens, and check keyboard and reduced-motion behavior.
+- **AI-native interface primitives**: Ready-to-adapt components for agent products, including Prompt Bar, Tool Call lifecycle rows, Context Meter, Approval Card, Sources stack, and Kanban Issue Board.
+- **Curated Discover references**: Browse 106 real interface interactions with videos and creator credits at **[mova-ui.com/discover](https://mova-ui.com/discover)** to study timing and detail before implementing.
+
+## Flagship Components
+
+| Component | Category | Live Preview | Add Source CLI |
+| --- | --- | --- | --- |
+| **Theme Reveal Transition** | View Transitions | [Live Demo](https://mova-ui.com/components/animations/theme-reveal-transition) | `npx @mova-ui/react add theme-reveal-transition` |
+| **Liquid Glass Sheet** | Optical Surfaces | [Live Demo](https://mova-ui.com/components/buttons/liquid-glass-sheet) | `npx @mova-ui/react add liquid-glass-sheet` |
+| **OTP Code** | Micro-interactions | [Live Demo](https://mova-ui.com/components/buttons/otp-code) | `npx @mova-ui/react add otp-code` |
+| **Dynamic Menu** | Micro-interactions | [Live Demo](https://mova-ui.com/components/buttons/dynamic-menu) | `npx @mova-ui/react add dynamic-menu` |
+| **Profile Card** | Cards | [Live Demo](https://mova-ui.com/components/cards/profile-card) | `npx @mova-ui/react add profile-card` |
+| **Pull to Refresh** | Gestures | [Live Demo](https://mova-ui.com/components/cards/pull-to-refresh) | `npx @mova-ui/react add pull-to-refresh` |
+| **AI Prompt Bar** | AI Agents UI | [Live Demo](https://mova-ui.com/components/ai-agents/ai-prompt-bar) | `npx @mova-ui/react add ai-prompt-bar` |
+| **Spatial Music Gallery** | 3D & Interactive | [Live Demo](https://mova-ui.com/components/3d/spatial-music-gallery) | `npx @mova-ui/react add spatial-music-gallery` |
+
+Explore the full interactive catalog at **[mova-ui.com/components/all](https://mova-ui.com/components/all)**.
 
 ## Interactive Blocks
 
@@ -99,9 +102,15 @@ export function CalendarDemo() {
 
 For full source copying of Blocks (files and bundled assets), import `@mova-ui/react/blocks/sources.json`.
 
+## Compatibility & Ownership
+
+- **Works in any React styling setup**: Compiled component styles (`@mova-ui/react/styles.css`) ship without a global reset (Tailwind Preflight omitted), so components work cleanly in Tailwind v3/v4, CSS Modules, or plain CSS projects.
+- **Local editable source**: Copied components live inside your repo and bundle source inside the npm package (supports `--skip-install` for offline copying). When redistributing copied component source, retain the MIT notice from [`LICENSE`](LICENSE) and any per-file notices in [`docs/provenance/`](docs/provenance/).
+
 ## Documentation & Guides
 
 - [Interactive Playground & Docs](https://mova-ui.com)
+- [Mova UI vs React Bits, Magic UI, Aceternity & Motion Primitives](https://mova-ui.com/compare/react-animation-libraries)
 - [Infinite Collections API (`InfiniteMenu`, `InfiniteCardGrid`)](docs/infinite-collections.md)
 - [Spatial Music Gallery API](docs/spatial-music-gallery.md)
 - [Component Design Contract](docs/design.md)
