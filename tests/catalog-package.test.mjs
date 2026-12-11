@@ -83,7 +83,7 @@ test('catalog manifest and package outputs stay on the reviewed module allowlist
 
   const { artifactHash, ...payload } = manifest;
   assert.equal(artifactHash, sha256(JSON.stringify(payload)));
-  assert.equal(pkg.version, '0.10.2');
+  assert.equal(pkg.version, '0.11.0');
   assert.deepEqual(pkg.exports['./catalog/*'], {
     types: './dist/catalog/*.d.ts',
     import: './dist/catalog/*.js',
@@ -100,7 +100,7 @@ test('source, catalog, and binding public allowlists are unique, disjoint, and c
   ));
   const bindingIds = Object.keys(registryBindings);
 
-  assert.equal(sourcePaths.length, 220);
+  assert.equal(sourcePaths.length, 228);
   assert.equal(catalogFiles.length, 220);
   assert.equal(bindingIds.length, 66);
   assert.equal(new Set(sourcePaths).size, sourcePaths.length);

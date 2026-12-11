@@ -2,6 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import {
+  assertSingleUseClientDirective,
+  countUseClientDirectives,
+  normalizeUseClientDirective,
+} from '../scripts/use-client-directive.mjs';
 
 function files(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
@@ -23,14 +28,63 @@ test('every editable component has a generated offline entry', () => {
     const entry = JSON.parse(readFileSync(`registry/${id}.json`, 'utf8'));
     assert.equal(entry.id, id);
     assert.match(entry.content, /^(?:\/\/ @ts-nocheck[^\n]*\n)?"use client";/);
+    assertSingleUseClientDirective(`registry/${id}.json`, entry.content, entry.file ?? `${id}.tsx`);
     assert.ok(Array.isArray(entry.dependencies));
+  }
+});
+
+test('build pipeline emits exactly one leading "use client" directive across all public artifacts and rejects duplicates', () => {
+  // Prove the guard catches historical failure modes (source-registry, install-catalog, bindings, and comment-preceded files).
+  assert.throws(
+    () => assertSingleUseClientDirective('historical-dup', '"use client";\n"use client";\n\nimport React from "react";\n'),
+    /found 2/,
+  );
+  assert.throws(
+    () => assertSingleUseClientDirective('historical-binding-dup', '// @ts-nocheck\n"use client";\n"use client";\nexport default function A() {}\n'),
+    /found 2/,
+  );
+  assert.throws(
+    () => assertSingleUseClientDirective('historical-comment-dup', '"use client";\n/*! Attribution */\n"use client";\nexport const x = 1;\n'),
+    /found 2/,
+  );
+
+  // Prove normalizeUseClientDirective preserves attribution comments while eliminating duplicates.
+  const normalizedCommented = normalizeUseClientDirective('/*!\n * Attribution\n */\n\n"use client";\n\nimport React from "react";\n');
+  assertSingleUseClientDirective('normalized-commented', normalizedCommented);
+  assert.match(normalizedCommented, /^"use client";\n\n\/\*!\n \* Attribution\n \*\/\n\nimport React from "react";\n$/);
+
+  const normalizedBinding = normalizeUseClientDirective('// @ts-nocheck -- Generated\n"use client";\n"use client";\nexport default function X() {}\n');
+  assertSingleUseClientDirective('normalized-binding', normalizedBinding);
+  assert.equal(normalizedBinding, '// @ts-nocheck -- Generated\n"use client";\nexport default function X() {}\n');
+
+  // Same-line adjacent directives must not overlap or corrupt adjacent code.
+  const normalizedSameLine = normalizeUseClientDirective('"use client"; "use client"; export const x = 1;\n');
+  assertSingleUseClientDirective('normalized-same-line', normalizedSameLine);
+  assert.equal(normalizedSameLine, '"use client";\n\nexport const x = 1;\n');
+
+  // Semicolon-less preceding directive before `"use client";` followed by `[` must stay terminated.
+  const normalizedAsiSafe = normalizeUseClientDirective('"use strict"\n"use client";\n[1].forEach(() => {});\n');
+  assertSingleUseClientDirective('normalized-asi-safe', normalizedAsiSafe);
+  assert.equal(normalizedAsiSafe, '"use client";\n\n"use strict";\n[1].forEach(() => {});\n');
+
+  const manifest = JSON.parse(readFileSync('registry/manifest.json', 'utf8'));
+  for (const entry of manifest.components) {
+    assertSingleUseClientDirective(`manifest.components/${entry.id}`, entry.content, entry.file);
+  }
+  for (const mod of manifest.catalogModules) {
+    assertSingleUseClientDirective(`manifest.catalogModules/${mod.path}`, mod.content, mod.file);
+  }
+  assertSingleUseClientDirective('dist/index.js', readFileSync('dist/index.js', 'utf8'), 'index.js');
+  assertSingleUseClientDirective('dist/blocks/index.js', readFileSync('dist/blocks/index.js', 'utf8'), 'index.js');
+  for (const distJs of files('dist').filter((filePath) => filePath.endsWith('.js'))) {
+    assert.ok(countUseClientDirectives(readFileSync(distJs, 'utf8'), distJs) <= 1, `duplicate directive in ${distJs}`);
   }
 });
 
 test('standalone package keeps the release version and explicit publish boundary', () => {
   const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
   const lock = JSON.parse(readFileSync('package-lock.json', 'utf8'));
-  assert.equal(pkg.version, '0.10.2');
+  assert.equal(pkg.version, '0.11.0');
   assert.equal(pkg.license, 'MIT');
   assert.equal(lock.packages[''].license, 'MIT');
   assert.equal(lock.version, pkg.version);
