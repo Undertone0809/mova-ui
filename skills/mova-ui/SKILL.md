@@ -26,7 +26,7 @@ Turn a component link, visual reference, or whole-app UI polish request into wor
    - **Track B (marketing / landing / creative tool)**: Expressive hero/CTA and showcase transitions are welcome; keep serious forms clean.
    - **Non-React stacks**: Never add React; apply timing and reduced-motion rules from [references/motion.md](references/motion.md) and [assets/motion.css](assets/motion.css).
 4. **Inspect hidden states & shared primitives**: Upgrade shared `components/ui/*` primitives once, then trace live routes to catch context menus, collapsed panels, dropdowns, modals, and error/busy states that static scans miss.
-5. **Account for every bucket**: End with a disposition ledger covering each detected slot: `upgraded`, `adapted-onto-primitive`, `intentionally-kept (<reason>)`, or `unverified (<reason>)`. Leaving a detected slot unaddressed without a real restraint reason is incomplete.
+5. **Account for every bucket**: End with a disposition ledger covering every detected slot (grouped by the 6 buckets): `upgraded`, `adapted-onto-primitive`, `intentionally-kept (<reason>)`, or `unverified (<reason>)`. Leaving a detected slot unaddressed without a real restraint reason is incomplete.
 
 ## Single-component integration
 
@@ -35,7 +35,7 @@ Turn a component link, visual reference, or whole-app UI polish request into wor
 
 ## Verify
 
-Run project type/build/test checks and exercise interactions on desktop and mobile: rapid repeated clicks (interruptibility), keyboard Tab/Arrow/Escape and focus return, Portal/backdrop coverage, overflow, console errors, and `prefers-reduced-motion: reduce` (using `transition: none` / `animation: none` or `useReducedMotion`, not `0.01ms` hacks, while keeping state changes). See [references/verification.md](references/verification.md). State which checks ran and which remain unverified.
+Run project type/build/test checks and exercise interactions on desktop and mobile: rapid repeated clicks (interruptibility), keyboard Tab/Arrow/Escape and focus return, Portal/backdrop coverage, light and dark themes, overflow, console errors, and `prefers-reduced-motion: reduce` (using `transition: none` / `animation: none` or `useReducedMotion`, not `0.01ms` hacks, while keeping state changes). See [references/verification.md](references/verification.md). State which checks ran and which remain unverified.
 
 ## Supporting files (load on demand)
 

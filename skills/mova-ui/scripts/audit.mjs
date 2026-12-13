@@ -8,19 +8,23 @@ const EXTENSIONS = new Set(['.css', '.scss', '.sass', '.less', '.js', '.jsx', '.
 const MARKUP_EXTENSIONS = new Set(['.js', '.jsx', '.ts', '.tsx', '.vue', '.svelte']);
 const IGNORED = new Set(['node_modules', 'dist', 'build', 'coverage', 'vendor', 'test-results', 'playwright-report', '.next', '.nuxt', '.svelte-kit']);
 const TEST_FILE_RE = /(?:^|\/)(?:__tests__\/.*|[^/]+\.(?:test|spec)\.[jt]sx?)$/i;
-const SHARED_PRIMITIVE_RE = /(?:^|\/)(?:components\/)?(?:ui|primitives)\/[^/]+\.[jt]sx?$/i;
+const SHARED_PRIMITIVE_RE = /(?:^|\/)(?:components\/)?(?:ui|primitives)\/[^/]+\.(?:[jt]sx?|vue|svelte)$/i;
 const OWN_DIRECTORY = fileURLToPath(new URL('../', import.meta.url));
 
 const RULES = [
   { id: 'transition-all', pattern: /\btransition\s*:\s*all\b|\btransition-all\b/, confidence: 'high', severity: 'review', message: 'Broad transition target; name only the properties this interaction needs.' },
   { id: 'layout-transition', pattern: /\btransition(?:-property)?\s*:[^;\n]*(?:\bwidth\b|\bheight\b|\btop\b|\bleft\b)/, confidence: 'medium', severity: 'review', message: 'Layout property transition; verify that changing size or position is intentional and profile it.' },
-  { id: 'infinite-motion', pattern: /\banimation[^;\n]*\binfinite\b|\brepeat\s*:\s*Infinity\b/, confidence: 'medium', severity: 'review', message: 'Repeating motion; check purpose, cancellation, pause behavior, and reduced-motion coverage.' },
+  { id: 'infinite-motion', pattern: /\banimation[^;\n]*\binfinite\b|\brepeat\s*:\s*Infinity\b|\banimate-ping\b|\banimate-bounce\b/, confidence: 'medium', severity: 'review', message: 'Repeating motion; check purpose, cancellation, pause behavior, and reduced-motion coverage.' },
   { id: 'persistent-will-change', pattern: /\bwill-change\s*:\s*(?!auto\b)[a-z]/, confidence: 'low', severity: 'info', message: 'Inspect will-change lifetime; do not keep speculative compositing hints without evidence.' },
 ];
 
 const REDUCED_MOTION_RE = /prefers-reduced-motion|useReducedMotion|use-reduced-motion|motion-reduce:|motion-safe:|reducedMotion/;
 const MOTION_LIB_RE = /framer-motion|motion\/react|@mova-ui\/react|AnimatePresence|layoutId|startViewTransition|theme-wave-transition/;
-const PORTAL_RE = /createPortal|<Portal\b|(?:Dialog|Popover|Menu|DropdownMenu|ContextMenu|Select|Tooltip)\.Portal|<Teleport\b/;
+const CSS_OVERLAY_MOTION_RE = /data-starting-style|data-ending-style|data-(?:open|closed):animate-|data-\[state=(?:open|closed)\]:animate-|--mova-duration-|\banimate-in\b|\banimate-out\b/;
+const COMPANION_CSS_IMPORT_RE = /^\s*import\s+['"]\.\/[^'"]+\.(?:css|scss|sass|less)['"]/m;
+const PORTAL_RE = /createPortal|<[A-Z]?\w*Portal\b|\b\w+\.Portal\b|<Teleport\b/;
+const INTERACTIVE_CONTROL_RE = /<(?:button|input|select|textarea|details|summary|dialog)\b|\b(?:onClick|onKeyDown|onChange|onCheckedChange|onValueChange|onOpenChange|role|aria-expanded|aria-selected|aria-checked|aria-pressed)\s*=|@(?:radix-ui|base-ui|headlessui)\//;
+const RAW_PRIMITIVE_IMPL_RE = /<(?:select|details|dialog|button)\b|\bonContextMenu\s*=|@(?:radix-ui|base-ui|headlessui)\//;
 
 function stripCommentsPreserveLines(source) {
   const withoutBlocks = source.replace(/\/\*[\s\S]*?\*\//g, match => match.replace(/[^\n]/g, ' '));
@@ -29,6 +33,50 @@ function stripCommentsPreserveLines(source) {
 
 function normalizePosixPath(filePath) {
   return String(filePath).replace(/\\/g, '/');
+}
+
+function collectDelegatedOverlayImports(source, isInsideSharedUi) {
+  const sharedUiImports = new Set();
+  const chartTooltipImports = new Set();
+  const importRe = /^\s*import\s+(?!type\b)(?:([A-Z]\w*)(?:\s*,\s*)?)?(?:\{([^}]+)\})?\s+from\s+['"]([^'"]+)['"]/gm;
+  for (const match of source.matchAll(importRe)) {
+    const [, defaultName, namedList, specifier] = match;
+    const isSharedPath = /(?:^|\/)(?:components\/)?(?:ui|primitives)\//i.test(specifier)
+      || (isInsideSharedUi && /^\.\/[^/]+$/.test(specifier) && !/\.(?:css|scss|sass|less)$/.test(specifier));
+    const isChartLib = /^(?:recharts|victory|echarts|@visx\/|@nivo\/)/.test(specifier);
+    if (!isSharedPath && !isChartLib) continue;
+    const names = [];
+    if (defaultName) names.push(defaultName);
+    if (namedList) {
+      for (const part of namedList.split(',')) {
+        const trimmed = part.trim().replace(/^type\s+/, '');
+        if (!trimmed) continue;
+        const alias = trimmed.includes(' as ') ? trimmed.split(/\s+as\s+/)[1].trim() : trimmed;
+        if (/^[A-Z]/.test(alias)) names.push(alias);
+      }
+    }
+    for (const name of names) {
+      if (isSharedPath) sharedUiImports.add(name);
+      if (isChartLib) chartTooltipImports.add(name);
+    }
+  }
+  return { sharedUiImports, chartTooltipImports };
+}
+
+function hasFixedInsetInWindow(lines, startIndex) {
+  if (!/\b(?:fixed|inset-0)\b/.test(lines[startIndex])) return false;
+  const snippet = lines.slice(startIndex, startIndex + 4).join(' ');
+  const fixedIdx = snippet.search(/\bfixed\b/);
+  const insetIdx = snippet.search(/\binset-0\b/);
+  if (fixedIdx === -1 || insetIdx === -1) return false;
+  const between = snippet.slice(Math.min(fixedIdx, insetIdx), Math.max(fixedIdx, insetIdx));
+  return !/<\/?[A-Za-z]/.test(between);
+}
+
+function hasUnsharedTag(line, regex, sharedUiImports) {
+  const match = line.match(regex);
+  if (!match) return false;
+  return !sharedUiImports.has(match[1]);
 }
 
 /** Lexical candidates only. Context, shared guards and browser behavior need review. */
@@ -64,9 +112,15 @@ export function scanOpportunities(source, file = '<source>') {
   const full = lines.join('\n');
 
   // Compute all whole-file flags once to keep scanning linear O(N).
+  const isSharedPrimitiveFile = SHARED_PRIMITIVE_RE.test(normalizedFile);
+  const { sharedUiImports, chartTooltipImports } = collectDelegatedOverlayImports(full, isSharedPrimitiveFile);
+  const delegatedTooltipImports = new Set([...sharedUiImports, ...chartTooltipImports]);
   const hasMotionLib = MOTION_LIB_RE.test(full);
+  const hasCssOverlayMotion = CSS_OVERLAY_MOTION_RE.test(full);
+  const hasCompanionCss = COMPANION_CSS_IMPORT_RE.test(full);
+  const hasOverlayMotion = hasMotionLib || hasCssOverlayMotion;
   const hasLayoutIndicator = /\blayoutId\b|from\s+['"][^'"]*(?:pill-tabs|ab-segmented-tabs|ai-sidebar-nav|animated-sidebar)['"]/.test(full);
-  const hasHeightDisclosure = /grid-rows-\[|grid-template-rows|AnimatePresence|from\s+['"][^'"]*square-accordion['"]|max-h-\[|CollapsibleContent/.test(full);
+  const hasHeightDisclosure = /grid-rows-\[|grid-template-rows|AnimatePresence|from\s+['"][^'"]*square-accordion['"]|max-h-\[|CollapsibleContent|Collapsible\.Panel|--collapsible-panel-height|transition-\[[^\]]*\b(?:height|grid-template-rows)\b/.test(full);
   const hasReducedMotion = REDUCED_MOTION_RE.test(full);
   const hasPortal = PORTAL_RE.test(full);
   const hasSubmitBusy = /\b(?:isSubmitting|submitting|isPending|pending|isSaving|saving|isLoading)\b/.test(full);
@@ -123,7 +177,7 @@ export function scanOpportunities(source, file = '<source>') {
         message: 'Native <details> disclosure snaps open without height transition; consider smooth disclosure motion.',
       });
     }
-    if (!hasPortal && (/\bfixed\b[^"'`\n]*\binset-0\b|\binset-0\b[^"'`\n]*\bfixed\b/.test(line))) {
+    if (!hasPortal && hasFixedInsetInWindow(lines, i)) {
       record('unportaled-fixed-overlay', {
         bucket: 'native-controls',
         slot: 'dialog-sheet',
@@ -145,7 +199,8 @@ export function scanOpportunities(source, file = '<source>') {
         message: 'Tablist or tab controls without a shared active indicator; consider pill-tabs or ab-segmented-tabs.',
       });
     }
-    if (!hasHeightDisclosure && hasDisclosureState && /\brotate-(?:90|180)\b/.test(line)) {
+    const lineWithoutSideRotate = line.replace(/[^\s"'`]*data-\[side=[^\]]+\]:rotate-(?:90|180)\b/g, '');
+    if (!hasHeightDisclosure && hasDisclosureState && /\brotate-(?:90|180)\b/.test(lineWithoutSideRotate)) {
       record('chevron-only-disclosure', {
         bucket: 'tabs-disclosure',
         slot: 'accordion',
@@ -167,7 +222,7 @@ export function scanOpportunities(source, file = '<source>') {
     }
 
     // 3. Menus, popovers, dialogs, tooltips
-    if (!hasMotionLib && (/role\s*=\s*["'](?:menu|menubar|listbox)["']/.test(line) || /\bonContextMenu\s*=/.test(line) || /<(?:DropdownMenu|ContextMenu|Popover)(?:Content)?\b/.test(line))) {
+    if (!hasOverlayMotion && (/role\s*=\s*["'](?:menu|menubar|listbox)["']/.test(line) || /\bonContextMenu\s*=/.test(line) || hasUnsharedTag(line, /<((?:DropdownMenu|ContextMenu|Popover)(?:Content)?)\b/, sharedUiImports))) {
       record('menu-or-popover', {
         bucket: 'menus-overlays',
         slot: 'menu-popover',
@@ -177,7 +232,7 @@ export function scanOpportunities(source, file = '<source>') {
         message: 'Menu/context-menu/popover surface without visible motion; keep Portal & keyboard semantics and graft submenu-flyout or context-menu motion.',
       });
     }
-    if (!hasMotionLib && (/role\s*=\s*["'](?:dialog|alertdialog)["']/.test(line) || /\baria-modal\s*=/.test(line) || /<(?:Dialog|Sheet|Drawer|Modal)(?:Content)?\b/.test(line))) {
+    if (!hasOverlayMotion && (/role\s*=\s*["'](?:dialog|alertdialog)["']/.test(line) || /\baria-modal\s*=/.test(line) || hasUnsharedTag(line, /<((?:Dialog|Sheet|Drawer|Modal)(?:Content)?)\b/, sharedUiImports))) {
       record('dialog-or-drawer', {
         bucket: 'menus-overlays',
         slot: 'dialog-sheet',
@@ -187,7 +242,7 @@ export function scanOpportunities(source, file = '<source>') {
         message: 'Dialog/drawer surface without visible motion; apply Portal + backdrop/surface timing and verify Escape/focus-return/scroll-lock cleanup.',
       });
     }
-    if (!hasMotionLib && (/role\s*=\s*["']tooltip["']/.test(line) || /<Tooltip(?:Content)?\b/.test(line))) {
+    if (!hasOverlayMotion && (/role\s*=\s*["']tooltip["']/.test(line) || hasUnsharedTag(line, /<(Tooltip(?:Content)?)\b/, delegatedTooltipImports))) {
       record('tooltip-surface', {
         bucket: 'menus-overlays',
         slot: 'tooltip',
@@ -255,13 +310,19 @@ export function scanOpportunities(source, file = '<source>') {
   }
 
   // 6. Shared UI primitives directory (upgrade once -> benefits every consumer)
-  if (SHARED_PRIMITIVE_RE.test(normalizedFile) && /<[A-Za-z]/.test(full)) {
-    const exportIdx = lines.findIndex(line => /^\s*export\s+(?:default\s+)?(?:function|const|class)\s+[A-Z]/.test(line));
-    if (exportIdx !== -1 && (!hasMotionLib || !hasReducedMotion)) {
+  if (isSharedPrimitiveFile && /<[A-Za-z]/.test(full) && INTERACTIVE_CONTROL_RE.test(full)) {
+    const isSfc = /\.(?:vue|svelte)$/i.test(normalizedFile);
+    const entryIdx = isSfc
+      ? Math.max(0, lines.findIndex(line => /<(?:template|script)\b/.test(line)))
+      : lines.findIndex(line => /^\s*export\s+(?:default\s+)?(?:function|const|class)\s+[A-Z]/.test(line));
+    const isCompositeUiWrapper = sharedUiImports.size > 0 && !RAW_PRIMITIVE_IMPL_RE.test(full);
+    const hasCssTransitionWithGuard = /\btransition(?:-[a-z[\]]+)?\b/.test(full) && hasReducedMotion;
+    const hasPrimitiveMotionCoverage = (hasMotionLib && hasReducedMotion) || hasCssOverlayMotion || hasCompanionCss || hasCssTransitionWithGuard;
+    if (entryIdx !== -1 && !isCompositeUiWrapper && !hasPrimitiveMotionCoverage) {
       record('unpolished-shared-primitive', {
         bucket: 'shared-primitives',
         slot: 'shared-primitive',
-        line: exportIdx + 1,
+        line: entryIdx + 1,
         confidence: 'medium',
         suggestedMode: 'adapted-onto-primitive',
         message: 'Shared UI primitive without visible motion or reduced-motion guard; upgrading shared primitives once improves every screen that reuses them.',

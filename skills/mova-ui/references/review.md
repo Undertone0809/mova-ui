@@ -24,7 +24,7 @@ Its lexical rules need context: a local reduced-motion marker may live in shared
 
 ## Mandatory disposition ledger (whole-app polish)
 
-For whole-app or multi-component polish, map every detected opportunity bucket to one explicit outcome before finishing:
+For whole-app or multi-component polish, map every detected slot (grouped by the 6 buckets) to one explicit outcome before finishing:
 
 - `upgraded`: replaced with a verified Mova component (see `references/shortlist.json`).
 - `adapted-onto-primitive`: kept existing Base UI / Radix / shadcn / native semantics and grafted Mova motion physics.

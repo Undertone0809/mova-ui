@@ -4,7 +4,7 @@
   "tracks": {
     "track-a": {
       "label": "Console / Workbench / Dashboard",
-      "guidance": "Prioritize calm clarity and fast repeated use. Keep existing Base UI, Radix, shadcn, or native keyboard/form/Portal semantics and graft each slot's motionSignature (~80% adapted-onto-primitive). Never add full-page entrance stagger, table-row bounce, decorative glow/magnetic/gooey/glass effects, or optimistic UI on destructive, billing, or release actions."
+      "guidance": "Prioritize calm clarity and fast repeated use. Keep existing Base UI, Radix, shadcn, or native keyboard/form/Portal semantics and graft each slot's motionSignature (~80% adapted-onto-primitive). Never add full-page entrance stagger, table-row bounce, decorative glow/magnetic/gooey/glass effects, or optimistic UI on destructive, billing, or release actions. Use avoidInTrackA for hard-banned decorative patterns; per-slot B-only alternatives remain reserved for Track B."
     },
     "track-b": {
       "label": "Marketing / Landing / Creative Tool",
@@ -12,7 +12,7 @@
     },
     "non-react": {
       "label": "Vue / Svelte / Vanilla CSS",
-      "guidance": "Never introduce React or framer-motion dependencies. Port the motion physics, timing tokens, and reduced-motion rules using references/motion.md and assets/motion.css."
+      "guidance": "Never introduce React or framer-motion dependencies. Each slot's integrationMode applies to React stacks only; on non-React stacks, port the motionSignature, timing tokens, and reduced-motion rules using references/motion.md and assets/motion.css."
     }
   },
   "avoidInTrackA": [
@@ -227,16 +227,22 @@
       "slot": "tooltip",
       "priority": 10,
       "label": "Tooltip / Rich Hover Card",
-      "defaultId": "tooltip-card",
-      "alternatives": [],
-      "trackFit": "B-only",
+      "defaultId": null,
+      "alternatives": [
+        {
+          "id": "tooltip-card",
+          "trackFit": "B-only",
+          "note": "Rich multi-line hover preview card for marketing or showcase surfaces."
+        }
+      ],
+      "trackFit": "A+B",
       "integrationMode": "motion-adaptation-only",
       "motionSignature": "Add a 250-400ms hover open delay (setTimeout cleared on leave/blur/unmount) plus subtle opacity + 4px settle animation and keyboard focus trigger; instant hover show/hide is not upgraded.",
       "replacesPatterns": [
         "role=\"tooltip\" or instant hover popover without open delay",
         "Rich hover preview card lacking smooth enter/exit"
       ],
-      "guardrails": "For short plain-text tooltips in Track A, keep the existing Tooltip primitive with hover delay and references/motion.md fade/4px settle; reserve tooltip-card for rich multi-line preview cards."
+      "guardrails": "For short plain-text tooltips in Track A and Track B, keep the existing Tooltip primitive with hover delay and references/motion.md fade/4px settle; reserve tooltip-card (B-only) for rich multi-line preview cards."
     },
     {
       "slot": "input-search",
@@ -278,7 +284,7 @@
         "classList.toggle('dark') or setTheme() with hard full-screen flash",
         "Static sun/moon theme button"
       ],
-      "guardrails": "Guard View Transitions with reduced-motion fallback (instant clean theme swap without wave) and avoid white flashes or stuck transition snapshots on rapid clicks."
+      "guardrails": "In Track A consoles, prefer theme-toggle and reserve theme-wave-transition for Track B or opt-in transitions. Guard View Transitions with reduced-motion fallback (instant clean theme swap without wave) and avoid white flashes or stuck transition snapshots on rapid clicks. Note: integrationMode applies to React stacks; non-React stacks port the same CSS View Transition / icon transition directly."
     }
   ]
 }
