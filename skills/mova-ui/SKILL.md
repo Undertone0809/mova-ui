@@ -1,41 +1,44 @@
 ---
 name: mova-ui
-description: Build and integrate Mova UI components from a component URL or visual reference. Use for React integration, contributions to Mova, component discovery, and interface motion review or polish.
+description: Build, integrate, and audit Mova UI components and micro-interactions. Use for single component URLs or visual references, whole-app UI polish across small interactive controls (sidebar, menus, tabs, selects, toggles, accordions, dialogs, loaders, tooltips, theme), React integration, Mova contributions, and read-only motion reviews.
 license: MIT; see LICENSE
 metadata:
-  version: "2.1.0"
+  version: "2.2.0"
 ---
 
 # Mova UI
 
-Turn a component link or a short request into working UI. Inspect the reference and project yourself; the user should not need to paste source, list dependencies, or learn special commands. Keep review and discovery read-only; implement when requested.
+Turn a component link, visual reference, or whole-app UI polish request into working, restrained motion. Inspect the project yourself so the user never has to paste source or remember CLI commands. Keep review and discovery strictly read-only; implement only when requested.
 
-## Start with the reference
+## Choose the mode
 
-For a Mova URL, open the component page and inspect its preview, code, and setup instructions. Use a browser when interaction or client-rendered code needs inspection. Follow the displayed source, styles, dependencies, and usage rather than guessing from the URL slug or screenshot.
+- **Single component or reference**: Given a Mova URL, screenshot, or one named control, inspect that reference and integrate it cleanly without touching unrelated screens.
+- **Whole-app or multi-component polish**: Given a broad request ("optimize my app UI with Mova UI", "polish interactive controls"), run the full-app loop below so small controls (`components/ui/*`, sidebars, menus, tabs, selects, toggles, accordions, dialogs, loaders, theme) are never skipped in favor of hero sections.
+- **Review / discovery only**: Stay read-only; run the static helper and report findings without editing files or installing packages.
+- **Mova library contribution**: Follow the owning library's contribution rules with reusable public source, registration, and preview.
 
-For a screenshot or third-party reference, inspect the requested appearance and behavior. Preserve the user's chosen component or direction; search [Mova's catalog](https://mova-ui.com/components) when a Mova match is wanted. For open-ended work, start with the existing project and reuse suitable components. General motion guidance works without adding React to another stack.
+## Whole-app polish loop
 
-If the request is to add a component to Mova itself, follow the owning repository's contribution rules. Implement reusable public source in the component library, with its required registration and Site preview. Installing an existing component into a consumer app does not satisfy a contribution request.
+1. **Inventory first**: Run `node <installed-skill>/scripts/audit.mjs <project-path>` and verify `coverage.filesRead > 0`. Read both `opportunities` (6 component buckets) and `findings` (motion smells).
+2. **Use vetted defaults & motion signatures**: Read [references/shortlist.json](references/shortlist.json) before searching [catalog.json](https://mova-ui.com/skills/mova-ui/catalog.json). When `@mova-ui/react` is not installed—or for `adapted-onto-primitive` slots—implement each slot's `motionSignature` directly with the project's installed motion runtime (`framer-motion` / `motion/react`) or CSS tokens. Plain hover colors, `accent-*`, chevron-only rotation, or leaving raw desktop `<select>` / `<input type="checkbox">` / bare `classList.toggle('dark')` unstyled do not count as upgraded.
+3. **Classify track and enforce restraint**:
+   - **Track A (console / workspace / dashboard)**: Calm utility. Preserve keyboard, form, and Portal semantics while grafting Mova motion (`adapted-onto-primitive`). Avoid decorative glow/magnetic/gooey/glass effects, full-page stagger, table bounce, or optimistic UI on destructive, billing, or publish actions.
+   - **Track B (marketing / landing / creative tool)**: Expressive hero/CTA and showcase transitions are welcome; keep serious forms clean.
+   - **Non-React stacks**: Never add React; apply timing and reduced-motion rules from [references/motion.md](references/motion.md) and [assets/motion.css](assets/motion.css).
+4. **Inspect hidden states & shared primitives**: Upgrade shared `components/ui/*` primitives once, then trace live routes to catch context menus, collapsed panels, dropdowns, modals, and error/busy states that static scans miss.
+5. **Account for every bucket**: End with a disposition ledger covering each detected slot: `upgraded`, `adapted-onto-primitive`, `intentionally-kept (<reason>)`, or `unverified (<reason>)`. Leaving a detected slot unaddressed without a real restraint reason is incomplete.
 
-## Integrate
+## Single-component integration
 
-1. Read the target UI and the project's framework, package manager, styles, and state ownership. Infer a sensible insertion point from the request; ask only when a missing choice would materially change the result.
-2. Read [references/selection.md](references/selection.md) for installation and source lookup. A gallery route is not necessarily a CLI ID. Use the actual published artifact or displayed public source; do not invent commands or exports.
-3. Implement the requested behavior, adapting content, colors, typography, spacing, and sizing to the project. Include required styles and relative dependencies. Preserve working semantics, focus handling, and licenses.
-4. Run relevant project checks and exercise the interaction on desktop and mobile. Check keyboard access, focus, overflow, rapid repeated input, and reduced motion. State which checks were observed and which remain unrun.
+1. Inspect the component preview, displayed code, setup, and dependencies; read [references/selection.md](references/selection.md) for verified CLI vs public-source lookup. Never invent commands or exports.
+2. Adapt content, colors, spacing, and state ownership to the project. Preserve accessibility, focus handling, and licenses. Avoid unrelated upgrades or deployment.
 
-An integration request authorizes its necessary code and dependencies. Avoid unrelated upgrades and destructive overwrites, and never deploy or publish without a release request. If the reference is unavailable, use local evidence below and identify the gap instead of inventing what the page shows.
+## Verify
 
-## Other requests
+Run project type/build/test checks and exercise interactions on desktop and mobile: rapid repeated clicks (interruptibility), keyboard Tab/Arrow/Escape and focus return, Portal/backdrop coverage, overflow, console errors, and `prefers-reduced-motion: reduce` (using `transition: none` / `animation: none` or `useReducedMotion`, not `0.01ms` hacks, while keeping state changes). See [references/verification.md](references/verification.md). State which checks ran and which remain unverified.
 
-Natural language is enough. Existing `mova discover`, `mova design`, `mova add`, `mova review`, `mova polish`, and `mova verify` prompts still work as agent requests, not component CLI commands. Review reports findings; polish applies scoped fixes; verification reports observed behavior.
+## Supporting files (load on demand)
 
-Load supporting material only when useful:
-
-- [catalog.json](https://mova-ui.com/skills/mova-ui/catalog.json): online candidate metadata from the latest pinned public Library release (excludes source and gallery-only entries). GitHub installs (`npx skills add Undertone0809/mova-ui`) do not bundle `catalog.json`; for fully offline discovery without an installed `@mova-ui/react` package, download the complete archive at [mova-ui.com/skills/mova-ui.tar.gz](https://mova-ui.com/skills/mova-ui.tar.gz).
-- [references/motion.md](references/motion.md) and optional [assets/motion.css](assets/motion.css): timing and motion defaults when the project needs them.
-- [references/review.md](references/review.md) and [scripts/audit.mjs](scripts/audit.mjs): motion review and optional read-only static helper.
-- [references/verification.md](references/verification.md): detailed interaction checks.
-
-A complete installation includes these files and works offline with available local source. With only this file, fetch the needed reference from `https://mova-ui.com/skills/mova-ui/` when allowed; otherwise use the workflow above and report missing evidence. Finish with the integration location, checks run, and any remaining limitation.
+- [references/shortlist.json](references/shortlist.json): offline vetted defaults, `motionSignature` recipes, integration modes, and Track A/B guardrails for 12 high-leverage control slots.
+- [catalog.json](https://mova-ui.com/skills/mova-ui/catalog.json): online metadata from the pinned public release (complete offline archive at [mova-ui.com/skills/mova-ui.tar.gz](https://mova-ui.com/skills/mova-ui.tar.gz)).
+- [references/selection.md](references/selection.md), [references/motion.md](references/motion.md), [assets/motion.css](assets/motion.css), [references/review.md](references/review.md), [scripts/audit.mjs](scripts/audit.mjs), and [references/verification.md](references/verification.md).

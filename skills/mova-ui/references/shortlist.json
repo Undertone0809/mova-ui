@@ -1,0 +1,284 @@
+{
+  "schemaVersion": 1,
+  "description": "Vetted default Mova UI component picks, motion signatures, and restraint guardrails for high-leverage interactive controls. Bundled offline in both GitHub and archive skill installs.",
+  "tracks": {
+    "track-a": {
+      "label": "Console / Workbench / Dashboard",
+      "guidance": "Prioritize calm clarity and fast repeated use. Keep existing Base UI, Radix, shadcn, or native keyboard/form/Portal semantics and graft each slot's motionSignature (~80% adapted-onto-primitive). Never add full-page entrance stagger, table-row bounce, decorative glow/magnetic/gooey/glass effects, or optimistic UI on destructive, billing, or release actions."
+    },
+    "track-b": {
+      "label": "Marketing / Landing / Creative Tool",
+      "guidance": "Expressive hero, primary CTA, showcase card, and theme transitions are welcome when purposeful. Still keep serious forms, checkout, and navigation predictable and accessible."
+    },
+    "non-react": {
+      "label": "Vue / Svelte / Vanilla CSS",
+      "guidance": "Never introduce React or framer-motion dependencies. Port the motion physics, timing tokens, and reduced-motion rules using references/motion.md and assets/motion.css."
+    }
+  },
+  "avoidInTrackA": [
+    "glow-button",
+    "magnetic-button",
+    "double-bounce-toggle",
+    "vanish-input",
+    "gooey-input",
+    "liquid-glass-sheet",
+    "btn-1..37"
+  ],
+  "slots": [
+    {
+      "slot": "sidebar",
+      "priority": 1,
+      "label": "Sidebar / App Navigation",
+      "defaultId": "ai-sidebar-nav",
+      "alternatives": [
+        {
+          "id": "animated-sidebar",
+          "trackFit": "B-only",
+          "note": "Expressive hover-expand rail for creative tools or landing showcases."
+        }
+      ],
+      "trackFit": "A+B",
+      "integrationMode": "adapted-onto-primitive",
+      "motionSignature": "Render a shared sliding active indicator (motion.span with layoutId when Framer Motion is installed, or an animated CSS indicator pill) that glides between active nav items; hover/background color swaps alone do not count as upgraded.",
+      "replacesPatterns": [
+        "<aside> or Sidebar with static active class swap",
+        "Abrupt sidebar collapse/expand without width or indicator transition"
+      ],
+      "guardrails": "Preserve router Link/<a> semantics and aria-current. Disable indicator glide travel under prefers-reduced-motion."
+    },
+    {
+      "slot": "menu-popover",
+      "priority": 2,
+      "label": "Dropdown Menu / Context Menu / Popover",
+      "defaultId": "submenu-flyout",
+      "alternatives": [
+        {
+          "id": "context-menu",
+          "trackFit": "A+B",
+          "note": "Right-click or row action context menu with crisp enter/exit motion."
+        }
+      ],
+      "trackFit": "A+B",
+      "integrationMode": "motion-adaptation-only",
+      "motionSignature": "Mount the menu in a document.body Portal with origin-aware opacity and subtle scale/translate (0.98 -> 1) enter/exit animation, Arrow/Escape keyboard handling, and focus return.",
+      "replacesPatterns": [
+        "Instant conditional {open && <div role=\"menu\">}",
+        "Dropdown/context menu or popover without origin-aware enter/exit or submenu grace period"
+      ],
+      "guardrails": "Mova snippets do not supply complete ARIA menu, roving focus, or Portal collision logic. Keep Radix/Base UI/Headless primitives, add 80-150ms hover grace (coyote time) for submenus, and verify Escape + focus return."
+    },
+    {
+      "slot": "tabs",
+      "priority": 3,
+      "label": "Tabs / Segmented Control",
+      "defaultId": "pill-tabs",
+      "alternatives": [
+        {
+          "id": "ab-segmented-tabs",
+          "trackFit": "A+B",
+          "note": "Compact segmented toggle for dense toolbars and view switchers."
+        }
+      ],
+      "trackFit": "A+B",
+      "integrationMode": "adapted-onto-primitive",
+      "motionSignature": "Render a shared gliding pill or underline active indicator (motion.span layoutId or CSS translateX indicator) synced to the active tab plus ArrowLeft/ArrowRight roving focus; toggling active background classes alone does not count as upgraded.",
+      "replacesPatterns": [
+        "role=\"tablist\" or aria-selected buttons with instant border/background jump",
+        "Static tab bars lacking a shared active indicator"
+      ],
+      "guardrails": "Keep role=\"tablist\"/\"tab\", arrow-key navigation, and aria-selected. Ensure 5x rapid tab switching stays interruptible with no stuck indicator; drop glide under prefers-reduced-motion."
+    },
+    {
+      "slot": "select",
+      "priority": 4,
+      "label": "Select / Filter Dropdown / Multi-Select",
+      "defaultId": "select-dropdown",
+      "alternatives": [
+        {
+          "id": "category-select",
+          "trackFit": "A+B",
+          "note": "Structured category filter selector."
+        },
+        {
+          "id": "multi-select-chips",
+          "trackFit": "A+B",
+          "note": "Tag or multi-option filter with chip add/remove transitions."
+        }
+      ],
+      "trackFit": "A+B",
+      "integrationMode": "motion-adaptation-only",
+      "motionSignature": "Replace raw desktop <select> with an accessible trigger button (aria-haspopup=\"listbox\", aria-expanded) and an animated role=\"listbox\" dropdown (opacity/scale/4px enter/exit, Arrow/Enter/Escape keys, outside click close); leaving a raw <select> with border/hover styles is not upgraded.",
+      "replacesPatterns": [
+        "Unstyled native <select> in web dashboards and toolbars",
+        "Custom listbox with instant open/close and no option highlight transition"
+      ],
+      "guardrails": "Pair Mova dropdown motion with accessible listbox/combobox keyboard navigation, form value support, and safe layering/Portal. Deliberate native <select> retention (intentionally-kept) is valid when mobile wheel pickers, strict native form behavior, or lack of an accessible listbox primitive justify it."
+    },
+    {
+      "slot": "toggle-checkbox",
+      "priority": 5,
+      "label": "Switch / Checkbox / Radio",
+      "defaultId": "solid-switch",
+      "alternatives": [
+        {
+          "id": "checkbox-draw",
+          "trackFit": "A+B",
+          "note": "SVG checkmark stroke draw for settings and task lists."
+        },
+        {
+          "id": "radio-scale",
+          "trackFit": "A+B",
+          "note": "Crisp scale settlement for radio groups."
+        }
+      ],
+      "trackFit": "A+B",
+      "integrationMode": "adapted-onto-primitive",
+      "motionSignature": "For independent boolean settings/checkboxes, replace raw browser chrome with an animated sliding solid-switch thumb or SVG pathLength/strokeDashoffset checkbox-draw indicator backed by an sr-only <input type=\"checkbox\"> or role=\"switch\" button. For mutually exclusive radio groups, retain native <input type=\"radio\" className=\"sr-only\"> or role=\"radiogroup\" with arrow-key navigation and apply radio-scale dot motion—never convert radios into switches. Adding accent-* alone is not upgraded.",
+      "replacesPatterns": [
+        "Unstyled native <input type=\"checkbox\"> or <input type=\"radio\">",
+        "Static boolean toggle switch with instant state flip"
+      ],
+      "guardrails": "Preserve checkbox/switch Space toggling, radio-group mutual exclusion and Arrow-key navigation, form submission names/values, and label hit targets. Avoid double-bounce-toggle in serious settings or forms."
+    },
+    {
+      "slot": "button-submit",
+      "priority": 6,
+      "label": "Submit / Async Action / Primary CTA Button",
+      "defaultId": "form-submit-button",
+      "alternatives": [
+        {
+          "id": "button-slide-arrow",
+          "trackFit": "B-only",
+          "note": "Marketing hero or landing page primary CTA."
+        }
+      ],
+      "trackFit": "A+B",
+      "integrationMode": "adapted-onto-primitive",
+      "motionSignature": "Give async submit buttons tactile press feedback and smooth busy-to-completed state transitions (aria-busy + animated spinner/check swap); for Track B hero primary CTAs, add crisp button-slide-arrow hover/focus motion.",
+      "replacesPatterns": [
+        "type=\"submit\" button with plain text swap during isSubmitting/isPending",
+        "Async save/copy/publish button lacking tactile press or busy-to-success feedback"
+      ],
+      "guardrails": "Keep disabled/aria-busy state accurate and never fake optimistic success on payment, delete, or publish actions. Never default to glow-button, magnetic-button, or legacy btn-1..37 in Track A consoles."
+    },
+    {
+      "slot": "dialog-sheet",
+      "priority": 7,
+      "label": "Dialog / Modal / Drawer / Sheet",
+      "defaultId": null,
+      "alternatives": [
+        {
+          "id": "liquid-glass-sheet",
+          "trackFit": "B-only",
+          "note": "Expressive translucent sheet for consumer or creative surfaces only."
+        }
+      ],
+      "trackFit": "A+B",
+      "integrationMode": "motion-adaptation-only",
+      "motionSignature": "Render in a document.body Portal (or top-layer <dialog>) with backdrop opacity fade and subtle surface scale/translate (0.985 -> 1), Escape dismissal, focus return, and scroll-lock cleanup.",
+      "replacesPatterns": [
+        "fixed inset-0 overlay rendered inline without a Portal",
+        "role=\"dialog\" or Drawer/Sheet appearing instantaneously without backdrop/surface timing"
+      ],
+      "guardrails": "Always mount dialogs/drawers in a document.body Portal so ancestor transforms never clip backdrops. Animate backdrop opacity and subtle surface scale/translate using references/motion.md; verify Escape, focus trap, focus return, and scroll-lock cleanup on unmount."
+    },
+    {
+      "slot": "loader",
+      "priority": 8,
+      "label": "Skeleton / Inline Loading State",
+      "defaultId": "fluid-skeleton",
+      "alternatives": [
+        {
+          "id": "ios-spinner",
+          "trackFit": "A+B",
+          "note": "Compact inline spinner inside buttons or small badges."
+        },
+        {
+          "id": "line-spinner",
+          "trackFit": "A+B",
+          "note": "Minimal linear activity indicator for compact rows."
+        }
+      ],
+      "trackFit": "A+B",
+      "integrationMode": "direct-install",
+      "motionSignature": "Replace bare 'Loading...' text and generic animate-spin blocks with equal-height skeleton rows (shimmer halted under prefers-reduced-motion) or a structured compact spinner with role=\"status\".",
+      "replacesPatterns": [
+        "Bare 'Loading...' text or generic Tailwind animate-spin/animate-pulse blocks",
+        "Layout-jumping spinners where content height is known"
+      ],
+      "guardrails": "Prefer equal-height skeletons (fluid-skeleton) over spinners to protect perceived latency and prevent CLS. Stop looping shimmer/spin animations under prefers-reduced-motion."
+    },
+    {
+      "slot": "accordion",
+      "priority": 9,
+      "label": "Accordion / Collapsible Disclosure",
+      "defaultId": "square-accordion",
+      "alternatives": [],
+      "trackFit": "A+B",
+      "integrationMode": "adapted-onto-primitive",
+      "motionSignature": "Animate actual panel height (AnimatePresence height: 0 -> auto or CSS grid-template-rows: 0fr -> 1fr) paired with chevron rotation and aria-expanded; rotating a chevron alone does not count as upgraded.",
+      "replacesPatterns": [
+        "Native <details> or {open && <div>} snapping open instantaneously",
+        "Chevron rotate-180 toggle with no animated panel height/grid-rows reveal"
+      ],
+      "guardrails": "Keep aria-expanded/aria-controls intact and rapid reopen interruptible; collapse height transition cleanly under prefers-reduced-motion."
+    },
+    {
+      "slot": "tooltip",
+      "priority": 10,
+      "label": "Tooltip / Rich Hover Card",
+      "defaultId": "tooltip-card",
+      "alternatives": [],
+      "trackFit": "B-only",
+      "integrationMode": "motion-adaptation-only",
+      "motionSignature": "Add a 250-400ms hover open delay (setTimeout cleared on leave/blur/unmount) plus subtle opacity + 4px settle animation and keyboard focus trigger; instant hover show/hide is not upgraded.",
+      "replacesPatterns": [
+        "role=\"tooltip\" or instant hover popover without open delay",
+        "Rich hover preview card lacking smooth enter/exit"
+      ],
+      "guardrails": "For short plain-text tooltips in Track A, keep the existing Tooltip primitive with hover delay and references/motion.md fade/4px settle; reserve tooltip-card for rich multi-line preview cards."
+    },
+    {
+      "slot": "input-search",
+      "priority": 11,
+      "label": "Toolbar Search / Focused Input",
+      "defaultId": "search-expand",
+      "alternatives": [
+        {
+          "id": "input-focus-glow",
+          "trackFit": "B-only",
+          "note": "Subtle focus accent for marketing or onboarding forms."
+        }
+      ],
+      "trackFit": "A+B",
+      "integrationMode": "adapted-onto-primitive",
+      "motionSignature": "Animate compact toolbar search expansion and clear-button reveal smoothly without shifting neighboring controls abruptly.",
+      "replacesPatterns": [
+        "Compact toolbar search button that abruptly mounts an input",
+        "Search bar lacking smooth expand/clear interaction"
+      ],
+      "guardrails": "Keep label, placeholder, Escape-to-clear, and Cmd/Ctrl+K shortcuts intact. Never use vanish-input or gooey-input on serious forms or settings."
+    },
+    {
+      "slot": "theme",
+      "priority": 12,
+      "label": "Light / Dark Theme Transition",
+      "defaultId": "theme-wave-transition",
+      "alternatives": [
+        {
+          "id": "theme-toggle",
+          "trackFit": "A+B",
+          "note": "Icon morph toggle button when View Transition wave is unnecessary."
+        }
+      ],
+      "trackFit": "A+B",
+      "integrationMode": "direct-install",
+      "motionSignature": "Wrap DOM theme toggling in document.startViewTransition (guarded by prefers-reduced-motion fallback to an instant swap) or an animated sun/moon icon transition; a bare classList.toggle('dark') is not upgraded.",
+      "replacesPatterns": [
+        "classList.toggle('dark') or setTheme() with hard full-screen flash",
+        "Static sun/moon theme button"
+      ],
+      "guardrails": "Guard View Transitions with reduced-motion fallback (instant clean theme swap without wave) and avoid white flashes or stuck transition snapshots on rapid clicks."
+    }
+  ]
+}
