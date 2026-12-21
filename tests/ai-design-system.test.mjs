@@ -19,9 +19,10 @@ const aiIds = [
 ];
 
 test('AI component theme CSS is allowlisted, hashed, and scoped', () => {
-  assert.equal(manifest.sharedStyles.length, 1);
-  const [{ path, sourceHash }] = manifest.sharedStyles;
-  assert.equal(path, 'ui/ai/ai-design-tokens.css');
+  assert.equal(manifest.sharedStyles.length, 2);
+  const aiStyle = manifest.sharedStyles.find((item) => item.path === 'ui/ai/ai-design-tokens.css');
+  assert.ok(aiStyle, 'missing ui/ai/ai-design-tokens.css in manifest.sharedStyles');
+  const { path, sourceHash } = aiStyle;
   const css = readFileSync(`source-registry/${path}`, 'utf8').replace(/\r\n/g, '\n');
   assert.equal(sourceHash, createHash('sha256').update(css).digest('hex'));
   assert.match(css, /^\/\* Shared public tokens[\s\S]*?\.mova-ai-theme\s*\{/);

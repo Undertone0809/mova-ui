@@ -76,6 +76,27 @@ try {
   }
   const exportCheck = `import * as ui from '@mova-ui/react'; for (const name of ${JSON.stringify(Object.values(newComponents))}) { if (typeof ui[name] !== 'function') throw new Error(name); }`;
   run('node', ['--input-type=module', '-e', exportCheck]);
+  const hairlineComponents = {
+    'folder': 'Folder', 'spend-flow': 'SpendFlow', 'dither-veil': 'DitherVeil',
+    'threshold-line': 'ThresholdLine', 'compare-bars': 'CompareBars', 'share-bar': 'ShareBar',
+    'tick-tape': 'TickTape', 'pace': 'Pace', 'dot-meter': 'DotMeter',
+    'tour-line': 'TourLine', 'streak-chain': 'StreakChain', 'time-overlap': 'TimeOverlap',
+    'lasso': 'Lasso', 'merge-button': 'MergeButton', 'afterglow': 'Afterglow',
+    'pillar-chart': 'PillarChart', 'sand-away': 'sandAway', 'input': 'Input',
+    'date-picker': 'DatePicker', 'time-picker': 'TimePicker', 'badge': 'Badge',
+    'progress': 'Progress', 'empty-state': 'EmptyState', 'workflow-canvas': 'WorkflowCanvas',
+    'week-calendar': 'WeekCalendar', 'json-inspector': 'JsonInspector', 'split-pane': 'SplitPane',
+    'doc-comments': 'DocComments', 'auth-card': 'AuthCard', 'job-queue': 'JobQueue',
+    'live-cursors': 'LiveCursors', 'quorum-track': 'QuorumTrack', 'agent-composer': 'AgentComposer',
+  };
+  for (const [id, name] of Object.entries(hairlineComponents)) {
+    assert.ok(list.includes(id), id);
+    run('npx', ['--no-install', '@mova-ui/react', 'add', id]);
+    const registry = JSON.parse(readFileSync(join(installed, 'registry', id + '.json'), 'utf8'));
+    assert.ok(registry.exports.includes(name), `${id} missing export ${name}`);
+  }
+  const hairlineExportCheck = `import * as ui from '@mova-ui/react'; for (const name of ${JSON.stringify(Object.values(hairlineComponents))}) { if (typeof ui[name] !== 'function') throw new Error(name); }`;
+  run('node', ['--input-type=module', '-e', hairlineExportCheck]);
   assert.ok(JSON.parse(readFileSync(join(temp, 'package.json'), 'utf8')).dependencies.gsap, 'GSAP installed automatically');
   console.log(run('node', ['--input-type=module','-e', `import React from 'react'; import {renderToString} from 'react-dom/server'; import * as ui from '@mova-ui/react'; const html=renderToString(React.createElement(ui.GlowButton,null,'Consumer proof')); if(!html.includes('Consumer proof')) throw new Error('SSR failed'); const galleries=[ui.InfiniteMenu,ui.InfiniteCardGrid,ui.SpatialMusicGallery]; for(const Component of galleries) { if(typeof Component!=='function') throw new Error('Missing gallery export'); const markup=renderToString(React.createElement(Component,{items:[{id:'consumer',image:'/portrait.webp',title:'Consumer gallery',artist:'Mova',duration:18}],height:400,count:6})); if(!markup.includes('Consumer gallery')) throw new Error('Gallery SSR failed'); } console.log('ESM imports/gallery SSR PASS:', Object.keys(ui).length, 'exports');`]));
   writeFileSync(join(temp,'App.tsx'), `import React from 'react';

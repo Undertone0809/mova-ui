@@ -37,6 +37,39 @@
     "ui/entrance/slide-left.tsx",
     "ui/entrance/slide-right.tsx",
     "ui/entrance/zoom-in.tsx",
+    "ui/hairline/afterglow.tsx",
+    "ui/hairline/agent-composer.tsx",
+    "ui/hairline/auth-card.tsx",
+    "ui/hairline/badge.tsx",
+    "ui/hairline/compare-bars.tsx",
+    "ui/hairline/date-picker.tsx",
+    "ui/hairline/dither-veil.tsx",
+    "ui/hairline/doc-comments.tsx",
+    "ui/hairline/dot-meter.tsx",
+    "ui/hairline/empty-state.tsx",
+    "ui/hairline/folder.tsx",
+    "ui/hairline/input.tsx",
+    "ui/hairline/job-queue.tsx",
+    "ui/hairline/json-inspector.tsx",
+    "ui/hairline/lasso.tsx",
+    "ui/hairline/live-cursors.tsx",
+    "ui/hairline/merge-button.tsx",
+    "ui/hairline/pace.tsx",
+    "ui/hairline/pillar-chart.tsx",
+    "ui/hairline/progress.tsx",
+    "ui/hairline/quorum-track.tsx",
+    "ui/hairline/sand-away.tsx",
+    "ui/hairline/share-bar.tsx",
+    "ui/hairline/spend-flow.tsx",
+    "ui/hairline/split-pane.tsx",
+    "ui/hairline/streak-chain.tsx",
+    "ui/hairline/threshold-line.tsx",
+    "ui/hairline/tick-tape.tsx",
+    "ui/hairline/time-overlap.tsx",
+    "ui/hairline/time-picker.tsx",
+    "ui/hairline/tour-line.tsx",
+    "ui/hairline/week-calendar.tsx",
+    "ui/hairline/workflow-canvas.tsx",
     "ui/hover/card-hover.tsx",
     "ui/hover/glow-button.tsx",
     "ui/hover/inset-button.tsx",
@@ -231,7 +264,8 @@
     "ui/transitions/theme-wave-transition.tsx"
   ],
   "sharedStyles": [
-    "ui/ai/ai-design-tokens.css"
+    "ui/ai/ai-design-tokens.css",
+    "ui/hairline/hairline-tokens.css"
   ],
   "catalogEntries": [
     "1.json",
@@ -604,38 +638,6 @@
       "tier": "free",
       "previewMode": "client"
     },
-    "animated-mega-menu": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "blur-fade": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "blur-carousel": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "compare-slider": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "long-press-context-menu": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "fold-panel": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "gesture-range-slider": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "split-view": {
-      "tier": "free",
-      "previewMode": "client"
-    },
     "ab-segmented-tabs": {
       "tier": "free",
       "previewMode": "client"
@@ -648,7 +650,35 @@
       "tier": "free",
       "previewMode": "client"
     },
+    "afterglow": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "agent-composer": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "ai-approval-card": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "ai-code-block": {
+      "tier": "free",
+      "previewMode": "client"
+    },
     "ai-context-meter": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "ai-fine-tune-card": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "ai-prompt-bar": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "ai-sidebar-nav": {
       "tier": "free",
       "previewMode": "client"
     },
@@ -669,6 +699,10 @@
       "previewMode": "client"
     },
     "analyzing-image": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "animated-mega-menu": {
       "tier": "free",
       "previewMode": "client"
     },
@@ -720,11 +754,31 @@
       "tier": "free",
       "previewMode": "client"
     },
+    "auth-card": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "badge": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "balance-bar-chart-card": {
+      "tier": "free",
+      "previewMode": "client"
+    },
     "bar-cascade": {
       "tier": "free",
       "previewMode": "client"
     },
     "bar-sweep": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "blur-carousel": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "blur-fade": {
       "tier": "free",
       "previewMode": "client"
     },
@@ -952,6 +1006,10 @@
       "tier": "free",
       "previewMode": "client"
     },
+    "calendar-day-card": {
+      "tier": "free",
+      "previewMode": "client"
+    },
     "card-arc-5": {
       "tier": "free",
       "previewMode": "client"
@@ -1040,6 +1098,10 @@
       "tier": "free",
       "previewMode": "client"
     },
+    "checkbox-list": {
+      "tier": "free",
+      "previewMode": "client"
+    },
     "checkmark-draw": {
       "tier": "free",
       "previewMode": "client"
@@ -1072,7 +1134,19 @@
       "tier": "free",
       "previewMode": "client"
     },
+    "comet-card": {
+      "tier": "free",
+      "previewMode": "client"
+    },
     "comet-spinner": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "compare-bars": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "compare-slider": {
       "tier": "free",
       "previewMode": "client"
     },
@@ -1089,6 +1163,10 @@
       "previewMode": "client"
     },
     "concentric-squares": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "container-scroll-animation": {
       "tier": "free",
       "previewMode": "client"
     },
@@ -1124,7 +1202,15 @@
       "tier": "free",
       "previewMode": "client"
     },
+    "date-picker": {
+      "tier": "free",
+      "previewMode": "client"
+    },
     "date-position-selector": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "day-trading-order-ticket": {
       "tier": "free",
       "previewMode": "client"
     },
@@ -1140,6 +1226,10 @@
       "tier": "free",
       "previewMode": "client"
     },
+    "direction-aware-hover": {
+      "tier": "free",
+      "previewMode": "client"
+    },
     "dislike-toggle": {
       "tier": "free",
       "previewMode": "client"
@@ -1148,7 +1238,19 @@
       "tier": "free",
       "previewMode": "client"
     },
+    "dither-veil": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "doc-comments": {
+      "tier": "free",
+      "previewMode": "client"
+    },
     "domino-cascade": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "dot-meter": {
       "tier": "free",
       "previewMode": "client"
     },
@@ -1169,6 +1271,10 @@
       "previewMode": "client"
     },
     "download-icons": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "draggable-card": {
       "tier": "free",
       "previewMode": "client"
     },
@@ -1196,6 +1302,10 @@
       "tier": "free",
       "previewMode": "client"
     },
+    "dynamic-menu": {
+      "tier": "free",
+      "previewMode": "client"
+    },
     "elastic-bars": {
       "tier": "free",
       "previewMode": "client"
@@ -1208,7 +1318,15 @@
       "tier": "free",
       "previewMode": "client"
     },
+    "empty-state": {
+      "tier": "free",
+      "previewMode": "client"
+    },
     "error-shake": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "expandable-card": {
       "tier": "free",
       "previewMode": "client"
     },
@@ -1268,6 +1386,10 @@
       "tier": "free",
       "previewMode": "client"
     },
+    "flip-words": {
+      "tier": "free",
+      "previewMode": "client"
+    },
     "flip-x-char": {
       "tier": "free",
       "previewMode": "client"
@@ -1312,6 +1434,18 @@
       "tier": "free",
       "previewMode": "client"
     },
+    "focus-cards": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "fold-panel": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "folder": {
+      "tier": "free",
+      "previewMode": "client"
+    },
     "form-submit-button": {
       "tier": "free",
       "previewMode": "client"
@@ -1336,6 +1470,10 @@
       "tier": "free",
       "previewMode": "client"
     },
+    "gesture-range-slider": {
+      "tier": "free",
+      "previewMode": "client"
+    },
     "glassmorphic-card": {
       "tier": "free",
       "previewMode": "client"
@@ -1345,6 +1483,10 @@
       "previewMode": "client"
     },
     "glow-text": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "gooey-input": {
       "tier": "free",
       "previewMode": "client"
     },
@@ -1404,11 +1546,31 @@
       "tier": "free",
       "previewMode": "client"
     },
+    "image-lightbox-transition": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "imessage-chat": {
+      "tier": "free",
+      "previewMode": "client"
+    },
     "inertia-skid-stop": {
       "tier": "free",
       "previewMode": "client"
     },
+    "infinite-card-grid": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "infinite-menu": {
+      "tier": "free",
+      "previewMode": "client"
+    },
     "infinity-path": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "input": {
       "tier": "free",
       "previewMode": "client"
     },
@@ -1432,11 +1594,23 @@
       "tier": "free",
       "previewMode": "client"
     },
+    "job-queue": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "json-inspector": {
+      "tier": "free",
+      "previewMode": "client"
+    },
     "kinetic-metronome-tick": {
       "tier": "free",
       "previewMode": "client"
     },
     "kinetic-tension-capsule": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "lasso": {
       "tier": "free",
       "previewMode": "client"
     },
@@ -1452,7 +1626,23 @@
       "tier": "free",
       "previewMode": "client"
     },
+    "link-preview": {
+      "tier": "free",
+      "previewMode": "client"
+    },
     "liquid-dots": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "liquid-glass-sheet": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "live-cursors": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "long-press-context-menu": {
       "tier": "free",
       "previewMode": "client"
     },
@@ -1477,6 +1667,10 @@
       "previewMode": "client"
     },
     "matrix-grid-loader": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "merge-button": {
       "tier": "free",
       "previewMode": "client"
     },
@@ -1680,6 +1874,10 @@
       "tier": "free",
       "previewMode": "client"
     },
+    "notch": {
+      "tier": "free",
+      "previewMode": "client"
+    },
     "obsidian-liquid-wave": {
       "tier": "free",
       "previewMode": "client"
@@ -1704,6 +1902,10 @@
       "tier": "free",
       "previewMode": "client"
     },
+    "otp-code": {
+      "tier": "free",
+      "previewMode": "client"
+    },
     "otp-input": {
       "tier": "free",
       "previewMode": "client"
@@ -1712,11 +1914,19 @@
       "tier": "free",
       "previewMode": "client"
     },
+    "pace": {
+      "tier": "free",
+      "previewMode": "client"
+    },
     "page-transition": {
       "tier": "free",
       "previewMode": "client"
     },
     "page-turn-curl": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "password-strength": {
       "tier": "free",
       "previewMode": "client"
     },
@@ -1752,6 +1962,14 @@
       "tier": "free",
       "previewMode": "client"
     },
+    "pillar-chart": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "pixelated-canvas": {
+      "tier": "free",
+      "previewMode": "client"
+    },
     "plus-minus-toggle": {
       "tier": "free",
       "previewMode": "client"
@@ -1764,6 +1982,14 @@
       "tier": "free",
       "previewMode": "client"
     },
+    "profile-card": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "progress": {
+      "tier": "free",
+      "previewMode": "client"
+    },
     "progress-indicator": {
       "tier": "free",
       "previewMode": "client"
@@ -1773,6 +1999,10 @@
       "previewMode": "client"
     },
     "progress-stepper": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "pull-to-refresh": {
       "tier": "free",
       "previewMode": "client"
     },
@@ -1809,6 +2039,10 @@
       "previewMode": "client"
     },
     "pyramid-block-build": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "quorum-track": {
       "tier": "free",
       "previewMode": "client"
     },
@@ -1904,6 +2138,10 @@
       "tier": "free",
       "previewMode": "client"
     },
+    "sand-away": {
+      "tier": "free",
+      "previewMode": "client"
+    },
     "scale-in": {
       "tier": "free",
       "previewMode": "client"
@@ -1964,6 +2202,10 @@
       "tier": "free",
       "previewMode": "client"
     },
+    "share-bar": {
+      "tier": "free",
+      "previewMode": "client"
+    },
     "shimmer-line": {
       "tier": "free",
       "previewMode": "client"
@@ -1977,6 +2219,10 @@
       "previewMode": "client"
     },
     "shutter-step-slices": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "sidebar-collapse": {
       "tier": "free",
       "previewMode": "client"
     },
@@ -2064,6 +2310,14 @@
       "tier": "free",
       "previewMode": "client"
     },
+    "spatial-music-gallery": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "spend-flow": {
+      "tier": "free",
+      "previewMode": "client"
+    },
     "spinning-squares": {
       "tier": "free",
       "previewMode": "client"
@@ -2073,6 +2327,14 @@
       "previewMode": "client"
     },
     "split-gate-reveal": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "split-pane": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "split-view": {
       "tier": "free",
       "previewMode": "client"
     },
@@ -2144,6 +2406,14 @@
       "tier": "free",
       "previewMode": "client"
     },
+    "sticky-scroll-reveal": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "streak-chain": {
+      "tier": "free",
+      "previewMode": "client"
+    },
     "stretch-x-char": {
       "tier": "free",
       "previewMode": "client"
@@ -2168,6 +2438,10 @@
       "tier": "free",
       "previewMode": "client"
     },
+    "svg-mask-effect": {
+      "tier": "free",
+      "previewMode": "client"
+    },
     "swapping-dots": {
       "tier": "free",
       "previewMode": "client"
@@ -2184,6 +2458,10 @@
       "tier": "free",
       "previewMode": "client"
     },
+    "tag-input": {
+      "tier": "free",
+      "previewMode": "client"
+    },
     "terminal-loader": {
       "tier": "free",
       "previewMode": "client"
@@ -2193,6 +2471,10 @@
       "previewMode": "client"
     },
     "text-dots": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "text-generate-effect": {
       "tier": "free",
       "previewMode": "client"
     },
@@ -2216,7 +2498,23 @@
       "tier": "free",
       "previewMode": "client"
     },
+    "theme-reveal-transition": {
+      "tier": "free",
+      "previewMode": "client"
+    },
     "theme-toggle": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "theme-wave-transition": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "threshold-line": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "tick-tape": {
       "tier": "free",
       "previewMode": "client"
     },
@@ -2224,7 +2522,23 @@
       "tier": "free",
       "previewMode": "client"
     },
+    "time-overlap": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "time-picker": {
+      "tier": "free",
+      "previewMode": "client"
+    },
     "timer-preparation-segmented": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "tooltip-card": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "tour-line": {
       "tier": "free",
       "previewMode": "client"
     },
@@ -2245,6 +2559,10 @@
       "previewMode": "client"
     },
     "twin-orbit": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "typewriter-effect": {
       "tier": "free",
       "previewMode": "client"
     },
@@ -2288,11 +2606,19 @@
       "tier": "free",
       "previewMode": "client"
     },
+    "vanish-input": {
+      "tier": "free",
+      "previewMode": "client"
+    },
     "vertical-wheel-counter": {
       "tier": "free",
       "previewMode": "client"
     },
     "views-hourly-wave-chart": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "voice-assistant-card": {
       "tier": "free",
       "previewMode": "client"
     },
@@ -2324,7 +2650,15 @@
       "tier": "free",
       "previewMode": "client"
     },
+    "week-calendar": {
+      "tier": "free",
+      "previewMode": "client"
+    },
     "word-reveal": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "workflow-canvas": {
       "tier": "free",
       "previewMode": "client"
     },
@@ -2341,174 +2675,6 @@
       "previewMode": "client"
     },
     "zoom-out-text": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "ai-approval-card": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "ai-prompt-bar": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "ai-sidebar-nav": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "ai-code-block": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "ai-fine-tune-card": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "imessage-chat": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "calendar-day-card": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "balance-bar-chart-card": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "liquid-glass-sheet": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "day-trading-order-ticket": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "voice-assistant-card": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "infinite-menu": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "infinite-card-grid": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "spatial-music-gallery": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "comet-card": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "container-scroll-animation": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "direction-aware-hover": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "draggable-card": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "expandable-card": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "flip-words": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "focus-cards": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "gooey-input": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "link-preview": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "notch": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "pixelated-canvas": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "sticky-scroll-reveal": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "svg-mask-effect": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "text-generate-effect": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "tooltip-card": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "typewriter-effect": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "vanish-input": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "image-lightbox-transition": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "theme-reveal-transition": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "theme-wave-transition": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "checkbox-list": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "dynamic-menu": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "otp-code": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "password-strength": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "profile-card": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "pull-to-refresh": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "sidebar-collapse": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "tag-input": {
       "tier": "free",
       "previewMode": "client"
     }
