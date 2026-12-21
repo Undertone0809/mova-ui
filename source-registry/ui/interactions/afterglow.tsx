@@ -282,7 +282,7 @@ function createAfterglowRenderer(canvas: HTMLCanvasElement): AfterglowRenderer |
  * Reduced motion: the update runs at once, with no light.
  * ───────────────────────────────────────────────────────── */
 
-export type AfterglowOrigin = "press" | "center" | "top" | "bottom" | "left" | "right" | { x: number; y: number };
+export type AfterglowOrigin = "press" | "center" | "top" | "bottom" | "left" | "right" | Element | { x: number; y: number };
 
 export interface AfterglowHandle {
   /**
@@ -424,7 +424,9 @@ function readLeaves(root: HTMLElement) {
 
 /** A band of the light's colours runs through the letters once, in the direction the light travelled. */
 function glintText(el: HTMLElement, delay: number, rightward: boolean, light: boolean, colors: readonly [string, string, string]) {
-  if (getComputedStyle(el).backgroundImage !== "none") return;
+  const cs = getComputedStyle(el);
+  if (cs.backgroundImage !== "none") return;
+  if (cs.backgroundColor && cs.backgroundColor !== "transparent" && cs.backgroundColor !== "rgba(0, 0, 0, 0)") return;
   const [warm, mid, cool] = colors;
   const stops = light ? [cool, mid, warm] : [cool, "#fff", warm, mid];
   const band = (rightward ? stops : [...stops].reverse()).map((c, i, all) => `${c} ${Math.round(36 + (i * 26) / Math.max(1, all.length - 1))}%`);
@@ -542,7 +544,6 @@ function createEngine(getRoot: () => HTMLDivElement | null, getSettings: () => S
   };
 
   const resolveOrigin = (kind: AfterglowOrigin, el: HTMLElement, w: number, h: number) => {
-    if (typeof kind === "object") return { x: clamp(kind.x, 0, 1) * w, y: clamp(kind.y, 0, 1) * h };
     if (kind === "center") return { x: w / 2, y: h / 2 };
     if (kind === "top") return { x: w / 2, y: 0 };
     if (kind === "bottom") return { x: w / 2, y: h };
@@ -555,6 +556,12 @@ function createEngine(getRoot: () => HTMLDivElement | null, getSettings: () => S
       const r = t.getBoundingClientRect();
       return { x: (r.left + r.width / 2 - box.left) / sx, y: (r.top + r.height / 2 - box.top) / sy, big: r.width * r.height > 0.4 * box.width * box.height };
     };
+    if (typeof Element !== "undefined" && kind instanceof Element) {
+      return centreOf(kind);
+    }
+    if (typeof kind === "object" && kind !== null && "x" in kind && "y" in kind && typeof kind.x === "number" && typeof kind.y === "number" && Number.isFinite(kind.x) && Number.isFinite(kind.y)) {
+      return { x: clamp(kind.x, 0, 1) * w, y: clamp(kind.y, 0, 1) * h };
+    }
     if (press && performance.now() - press.at < PRESS_MEMORY) {
       // Out of the control you pressed; from the exact point when the whole element is the control.
       if (press.el?.isConnected && el.contains(press.el)) {

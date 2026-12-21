@@ -58,13 +58,21 @@ test('all 33 interactive components exist in manifest with free tier, clean head
     assert.ok(entry.exports.includes(exportName), `${id} exports ${exportName}`);
     assert.deepEqual(entry.dependencies, expectedDeps, `${id} deps`);
     assert.match(entry.content, /^"use client";/, `${id} starts with use client`);
-    assert.doesNotMatch(entry.content, /hairlineui\.com|Hairline UI/i, `${id} keeps clean Mova source comments`);
+    assert.doesNotMatch(entry.content, /docs\/provenance|Adapted from/i, `${id} keeps clean Mova source comments`);
     if (entry.content.includes('[clip-path:inset(0)]')) {
       assert.doesNotMatch(entry.content, /(?<!overflow-clip )\[clip-path:inset\(0\)\]/, `${id} clips NumberRoll layout overflow`);
     }
     assert.doesNotMatch(entry.content, /<table\b[^>]*\bsr-only\b/, `${id} wraps accessible tables in <div className="sr-only">`);
     assert.equal(typeof ui[exportName], 'function', `${exportName} exported from dist/index.js`);
   }
+});
+
+test('Afterglow resolveOrigin handles Element origins and validates finite numeric coordinates', () => {
+  const src = readFileSync(resolve(root, 'source-registry/ui/interactions/afterglow.tsx'), 'utf8');
+  assert.match(src, /export type AfterglowOrigin =[\s\S]*\|\s*Element\b/, 'AfterglowOrigin allows Element');
+  assert.match(src, /kind instanceof Element/, 'resolveOrigin resolves Element origins via bounding box');
+  assert.match(src, /Number\.isFinite\(kind\.x\)\s*&&\s*Number\.isFinite\(kind\.y\)/, 'resolveOrigin validates finite x/y coordinates to prevent NaN shader uniforms');
+  assert.match(src, /cs\.backgroundColor\s*!==\s*"rgba\(0, 0, 0, 0\)"/, 'glintText skips filled elements so buttons never lose their background');
 });
 
 test('TourLine declares all hooks before its mounted/open early return', () => {
