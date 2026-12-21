@@ -728,7 +728,7 @@ export function ShareBar({
           <TextMorph>{shown ? `${shown.label} · ${pct(shares[shownIndex])}` : (caption ?? "Total")}</TextMorph>
         </p>
 
-        <div ref={stageRef} className="relative mt-4 @md:mt-5" style={{ height: BAR + 14 + legendH }} onPointerLeave={point(null)}>
+        <div ref={stageRef} className="relative mt-4 overflow-clip @md:mt-5" style={{ height: BAR + 14 + legendH }} onPointerLeave={point(null)}>
           {/* Row tracks: the whole width is 100%, so a short bar reads as a small share. */}
           {ranked.map((it, i) => (
             <div
