@@ -596,7 +596,7 @@ export function SpendFlow({
   }
 
   return (
-    <div className={`w-full max-w-[508px] rounded-[20px] border border-border bg-card text-card-foreground ${className}`}
+    <div className={`w-full max-w-[508px] overflow-hidden rounded-[20px] border border-border bg-card text-card-foreground ${className}`}
       onKeyDown={e => { if (e.key === "Escape" && focus) { e.stopPropagation(); change(null); } }}>
       <div data-natural-width="" className="grid grid-cols-[minmax(0,508px)]"><div /></div>
       <div className="@container w-full">
@@ -648,11 +648,13 @@ export function SpendFlow({
               <NumberRoll className="ml-auto shrink-0 tabular-nums text-[13px]" value={largest.row.amount} locales={locale} format={format} />
             </div>
           )}
-          <table className="sr-only">
-            <caption>{title}</caption>
-            <thead><tr><th>{sourceLabel}</th><th>{targetLabel}</th><th>Spend</th></tr></thead>
-            <tbody>{routes.map(row => <tr key={JSON.stringify([row.source, row.target])}><td>{row.source}</td><td>{row.target}</td><td>{money.format(row.amount)}</td></tr>)}</tbody>
-          </table>
+          <div className="sr-only">
+            <table>
+              <caption>{title}</caption>
+              <thead><tr><th>{sourceLabel}</th><th>{targetLabel}</th><th>Spend</th></tr></thead>
+              <tbody>{routes.map(row => <tr key={JSON.stringify([row.source, row.target])}><td>{row.source}</td><td>{row.target}</td><td>{money.format(row.amount)}</td></tr>)}</tbody>
+            </table>
+          </div>
         </div>
       </div>
     </div>

@@ -1072,23 +1072,25 @@ export function PillarChart({
         />
       </div>
 
-      <table className="sr-only">
-        <caption>
-          {title}, {current.name ?? current.label}: {nf.format(current.total)}
-          {unit}
-        </caption>
-        <tbody>
-          {current.bars.map((b) => (
-            <tr key={b.label}>
-              <th scope="row">{b.label}</th>
-              <td>
-                {nf.format(b.value)}
-                {unit}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="sr-only">
+        <table>
+          <caption>
+            {title}, {current.name ?? current.label}: {nf.format(current.total)}
+            {unit}
+          </caption>
+          <tbody>
+            {current.bars.map((b) => (
+              <tr key={b.label}>
+                <th scope="row">{b.label}</th>
+                <td>
+                  {nf.format(b.value)}
+                  {unit}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

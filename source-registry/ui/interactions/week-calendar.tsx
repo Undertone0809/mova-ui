@@ -1162,16 +1162,17 @@ export function WeekCalendar({
     return () => window.clearTimeout(timer);
   }, []);
 
-  // Open on the working day: an hour and a half before now when today is in view, else at 8.
+  // Open on the working day: an hour and a half before now when today is within visible hours, else at 8.
   const scrolled = React.useRef(false);
   React.useLayoutEffect(() => {
     const sc = scrollerRef.current;
     if (!sc || scrolled.current || !now) return;
     scrolled.current = true;
     const today = days.some((d) => sameDay(d, now));
-    const at = today ? minutesOf(now) - 90 : 8 * 60;
+    const nowMin = minutesOf(now);
+    const at = today && nowMin >= min && nowMin <= max ? nowMin - 90 : 8 * 60;
     sc.scrollTop = Math.max(0, (at - min) * ppm);
-  }, [now, days, min, ppm]);
+  }, [now, days, min, ppm, max]);
 
   const go = (dir: number) => {
     const by = span === 5 ? 7 : span;

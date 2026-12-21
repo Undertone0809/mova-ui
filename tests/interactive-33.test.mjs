@@ -62,6 +62,7 @@ test('all 33 interactive components exist in manifest with free tier, clean head
     if (entry.content.includes('[clip-path:inset(0)]')) {
       assert.doesNotMatch(entry.content, /(?<!overflow-clip )\[clip-path:inset\(0\)\]/, `${id} clips NumberRoll layout overflow`);
     }
+    assert.doesNotMatch(entry.content, /<table\b[^>]*\bsr-only\b/, `${id} wraps accessible tables in <div className="sr-only">`);
     assert.equal(typeof ui[exportName], 'function', `${exportName} exported from dist/index.js`);
   }
 });

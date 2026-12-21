@@ -354,7 +354,7 @@ function PillLabel({ model, effort, reduced }: { model?: ModelOption; effort?: s
         <TextMorph>{model?.name ?? "Choose a model"}</TextMorph>
       </span>
       <span
-        className="-ml-1.5 grid"
+        className="-ml-1.5 grid @max-[22rem]:hidden"
         style={{
           gridTemplateColumns: showEffort ? "1fr" : "0fr",
           opacity: showEffort ? 1 : 0,
@@ -1287,7 +1287,7 @@ export function AgentComposer({
     <div ref={composerRef} className={`w-full ${className}`} {...props}>
       {/* The tab: where the agent is working, and how full its context is. */}
       {hasTab && (
-        <div className="mx-3.5 flex h-7 items-center gap-3 rounded-t-[12px] bg-muted px-3 text-[11.5px] text-muted-foreground">
+        <div className="mx-3 flex h-7 items-center gap-2 rounded-t-[12px] bg-muted px-2.5 text-[11.5px] text-muted-foreground sm:mx-3.5 sm:gap-3 sm:px-3">
           {branch && (
             <span className="flex min-w-0 items-center gap-1.5">
               <GitBranch aria-hidden="true" className="size-3.5 shrink-0" />
