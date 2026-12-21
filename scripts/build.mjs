@@ -600,7 +600,37 @@ await mkdir(tailwindSourceDir, { recursive: true });
 for (const { file, content } of catalogTailwindSources) {
   await writeFile(resolve(tailwindSourceDir, file.replace(/\.json$/, '.html')), content);
 }
-await writeFile(resolve(source, 'styles.css'), '@layer theme, utilities;\n@import "tailwindcss/theme.css" layer(theme);\n@import "tailwindcss/utilities.css" layer(utilities) source(none);\n@source "./";\n@source "./tailwind-sources";\n');
+await writeFile(resolve(source, 'styles.css'), [
+  '@layer theme, utilities;',
+  '@import "tailwindcss/theme.css" layer(theme);',
+  '@import "tailwindcss/utilities.css" layer(utilities) source(none);',
+  '@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *, :is(.dark, .dark *):not([data-theme="light"], [data-theme="light"] *)));',
+  '@theme inline {',
+  '  --color-background: var(--background, #ffffff);',
+  '  --color-foreground: var(--foreground, #0a0a0a);',
+  '  --color-card: var(--card, #ffffff);',
+  '  --color-card-foreground: var(--card-foreground, #0a0a0a);',
+  '  --color-popover: var(--popover, #ffffff);',
+  '  --color-popover-foreground: var(--popover-foreground, #0a0a0a);',
+  '  --color-primary: var(--primary, #305dde);',
+  '  --color-primary-foreground: var(--primary-foreground, #ffffff);',
+  '  --color-secondary: var(--secondary, #f5f5f5);',
+  '  --color-secondary-foreground: var(--secondary-foreground, #171717);',
+  '  --color-muted: var(--muted, #f5f5f5);',
+  '  --color-muted-foreground: var(--muted-foreground, #737373);',
+  '  --color-accent: var(--accent, #f5f5f5);',
+  '  --color-accent-foreground: var(--accent-foreground, #171717);',
+  '  --color-destructive: var(--destructive, #e11d48);',
+  '  --color-destructive-foreground: var(--destructive-foreground, #ffffff);',
+  '  --color-border: var(--border, #e5e5e5);',
+  '  --color-input: var(--input, #e5e5e5);',
+  '  --color-ring: var(--ring, #a1a1a1);',
+  '  --color-surface: var(--surface, #ffffff);',
+  '}',
+  '@source "./";',
+  '@source "./tailwind-sources";',
+  '',
+].join('\n'));
 execFileSync(process.execPath, [resolve(pkg, 'node_modules/@tailwindcss/cli/dist/index.mjs'), '-i', resolve(source, 'styles.css'), '-o', resolve(pkg, 'dist/styles.css'), '--minify'], { cwd: pkg, stdio: 'inherit' });
 await writeFile(resolve(pkg, 'dist/styles.css'), (await readFile(resolve(pkg, 'dist/styles.css'), 'utf8')) + '\n' + [...catalogCss].join('\n'));
 await writeFile(resolve(pkg, 'dist/styles.css'), (await readFile(resolve(pkg, 'dist/styles.css'), 'utf8')) + '\n' + sharedStyles.map(({ content }) => content).join('\n'));
