@@ -221,59 +221,80 @@ export function SidebarCollapse({
     >
       <div
         style={{
+          position: "relative",
           display: "flex",
           alignItems: "center",
-          justifyContent: isCollapsed ? "center" : "space-between",
+          justifyContent: "flex-end",
           height: 36,
           marginBottom: 12,
-          padding: isCollapsed ? 0 : "0 2px 0 4px",
+          padding: "0 5px",
+          boxSizing: "border-box",
         }}
       >
-        <AnimatePresence initial={false}>
-          {!isCollapsed ? (
-            <motion.div
-              key="brand"
-              initial={reduced ? { opacity: 1 } : { opacity: 0, width: 0 }}
-              animate={{ opacity: 1, width: "auto" }}
-              exit={reduced ? { opacity: 0 } : { opacity: 0, width: 0 }}
-              transition={spring}
+        <div
+          style={{
+            position: "absolute",
+            left: 0,
+            right: 40,
+            top: 0,
+            bottom: 0,
+            display: "flex",
+            alignItems: "center",
+            overflow: "hidden",
+            pointerEvents: isCollapsed ? "none" : "auto",
+          }}
+        >
+          <motion.div
+            aria-hidden={isCollapsed || undefined}
+            initial={false}
+            animate={{
+              opacity: isCollapsed ? 0 : 1,
+              x: isCollapsed && !reduced ? -4 : 0,
+            }}
+            transition={
+              reduced
+                ? { duration: 0.01 }
+                : {
+                    duration: isCollapsed ? 0.12 : 0.2,
+                    delay: isCollapsed ? 0 : 0.05,
+                  }
+            }
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 9,
+              paddingLeft: 4,
+              whiteSpace: "nowrap",
+              flexShrink: 0,
+            }}
+          >
+            <span
+              aria-hidden="true"
               style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 9,
-                overflow: "hidden",
-                whiteSpace: "nowrap",
+                width: 26,
+                height: 26,
+                borderRadius: 9,
+                flexShrink: 0,
+                background:
+                  "radial-gradient(circle at 30% 28%, #93c5fd 0%, #3b82f6 52%, #4f46e5 100%)",
+                boxShadow: "inset 0 1px 1px rgba(255,255,255,0.45)",
+              }}
+            />
+            <span
+              style={{
+                fontSize: 14,
+                fontWeight: 600,
+                letterSpacing: "-0.015em",
+                color: palette.brandInk,
               }}
             >
-              <span
-                aria-hidden="true"
-                style={{
-                  width: 26,
-                  height: 26,
-                  borderRadius: 9,
-                  flexShrink: 0,
-                  background:
-                    "radial-gradient(circle at 30% 28%, #93c5fd 0%, #3b82f6 52%, #4f46e5 100%)",
-                  boxShadow: "inset 0 1px 1px rgba(255,255,255,0.45)",
-                }}
-              />
-              <span
-                style={{
-                  fontSize: 14,
-                  fontWeight: 600,
-                  letterSpacing: "-0.015em",
-                  color: palette.brandInk,
-                }}
-              >
-                {brandName}
-              </span>
-            </motion.div>
-          ) : null}
-        </AnimatePresence>
+              {brandName}
+            </span>
+          </motion.div>
+        </div>
 
         <motion.button
           type="button"
-          layout={!reduced}
           aria-expanded={!isCollapsed}
           aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
           onClick={toggleCollapse}
@@ -282,6 +303,8 @@ export function SidebarCollapse({
           whileTap={reduced ? undefined : { scale: 0.9 }}
           transition={spring}
           style={{
+            position: "relative",
+            zIndex: 1,
             width: 30,
             height: 30,
             borderRadius: 999,
