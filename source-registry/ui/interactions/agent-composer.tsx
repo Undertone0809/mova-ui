@@ -354,7 +354,7 @@ function PillLabel({ model, effort, reduced }: { model?: ModelOption; effort?: s
         <TextMorph>{model?.name ?? "Choose a model"}</TextMorph>
       </span>
       <span
-        className="-ml-1.5 grid @max-[22rem]:hidden"
+        className="-ml-1.5 grid @max-[22rem]:hidden!"
         style={{
           gridTemplateColumns: showEffort ? "1fr" : "0fr",
           opacity: showEffort ? 1 : 0,
