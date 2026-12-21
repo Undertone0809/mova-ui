@@ -122,7 +122,7 @@ test('Codex review regressions stay guarded across OTP, DynamicMenu, TagInput, S
   assert.doesNotMatch(cappedTags, /Gamma/);
   assert.doesNotMatch(cappedTags, /disabled=""/);
 
-  // 4. SidebarCollapse renders monogram fallback when icon is omitted
+  // 4. SidebarCollapse renders monogram fallback when icon is omitted and avoids flex width:auto brand clipping
   const noIconSidebar = renderToStaticMarkup(
     React.createElement(SidebarCollapse, {
       defaultCollapsed: true,
@@ -130,6 +130,11 @@ test('Codex review regressions stay guarded across OTP, DynamicMenu, TagInput, S
     }),
   );
   assert.match(noIconSidebar, />B<\/span>/);
+  assert.match(noIconSidebar, /aria-expanded="false"/);
+  assert.match(noIconSidebar, /width:26px;height:26px/);
+  const sidebarSource = readFileSync(resolve(root, 'source-registry/ui/reference/sidebar-collapse.tsx'), 'utf8');
+  assert.doesNotMatch(sidebarSource, /width:\s*["']auto["']/);
+  assert.doesNotMatch(sidebarSource, /layout=\{!reduced\}/);
 
   // 5. ProfileCard treats followersCount as authoritative in controlled mode
   const controlledProfile = renderToStaticMarkup(
