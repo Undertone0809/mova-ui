@@ -39,7 +39,7 @@
       ],
       "trackFit": "A+B",
       "integrationMode": "adapted-onto-primitive",
-      "motionSignature": "Render a shared sliding active indicator (motion.span with layoutId when Framer Motion is installed, or an animated CSS indicator pill) that glides between active nav items; hover/background color swaps alone do not count as upgraded.",
+      "motionSignature": "Render a shared sliding active indicator using Framer Motion layoutId (preferred when installed) or measured DOM rect (ResizeObserver / offsetTop) inside the active button (z-0 pill behind z-10 text); never hand-compute top/left from index * height, and apply hover fills only to inactive items.",
       "replacesPatterns": [
         "<aside> or Sidebar with static active class swap",
         "Abrupt sidebar collapse/expand without width or indicator transition"
@@ -81,7 +81,7 @@
       ],
       "trackFit": "A+B",
       "integrationMode": "adapted-onto-primitive",
-      "motionSignature": "Render a shared gliding pill or underline active indicator (motion.span layoutId or CSS translateX indicator) synced to the active tab plus ArrowLeft/ArrowRight roving focus; toggling active background classes alone does not count as upgraded.",
+      "motionSignature": "Render a shared gliding pill or underline active indicator using Framer Motion layoutId (preferred when installed) or measured offsetLeft/offsetWidth (never hardcoded pixel multiples) synced to the active tab plus ArrowLeft/ArrowRight roving focus; apply hover styles only to inactive tabs.",
       "replacesPatterns": [
         "role=\"tablist\" or aria-selected buttons with instant border/background jump",
         "Static tab bars lacking a shared active indicator"
@@ -107,7 +107,7 @@
       ],
       "trackFit": "A+B",
       "integrationMode": "motion-adaptation-only",
-      "motionSignature": "Replace raw desktop <select> with an accessible trigger button (aria-haspopup=\"listbox\", aria-expanded) and an animated role=\"listbox\" dropdown (opacity/scale/4px enter/exit, Arrow/Enter/Escape keys, outside click close); leaving a raw <select> with border/hover styles is not upgraded.",
+      "motionSignature": "Replace raw desktop <select> with a styled Tailwind/native-stack trigger button (aria-haspopup=\"listbox\", aria-expanded) and an accessible role=\"listbox\" dropdown (light and dark contrast >= 4.5:1, subtle opacity/scale/4px enter/exit, Arrow/Enter/Escape keys, outside click close).",
       "replacesPatterns": [
         "Unstyled native <select> in web dashboards and toolbars",
         "Custom listbox with instant open/close and no option highlight transition"
@@ -154,7 +154,7 @@
       ],
       "trackFit": "A+B",
       "integrationMode": "adapted-onto-primitive",
-      "motionSignature": "Give async submit buttons tactile press feedback and smooth busy-to-completed state transitions (aria-busy + animated spinner/check swap); for Track B hero primary CTAs, add crisp button-slide-arrow hover/focus motion.",
+      "motionSignature": "Give async submit buttons tactile press feedback and smooth busy-to-completed transitions (aria-busy + animated spinner/check swap). Keep idle button text optically centered with zero empty placeholder spans; for Track B hero primary CTAs, add crisp button-slide-arrow hover/focus motion.",
       "replacesPatterns": [
         "type=\"submit\" button with plain text swap during isSubmitting/isPending",
         "Async save/copy/publish button lacking tactile press or busy-to-success feedback"

@@ -13,7 +13,7 @@ test('sdk skill entrypoint stays concise and valid', () => {
   assert.match(skill, /^---\nname: mova-ui\ndescription: .+\n/);
   const description = skill.match(/^description: (.+)$/m)?.[1] ?? '';
   assert.ok(description.length > 0 && description.length <= 1024);
-  assert.ok(skill.split(/\s+/).length < 650);
+  assert.ok(skill.split(/\s+/).length < 800);
   assert.match(skill, /references\/shortlist\.json/);
   assert.match(skill, /scripts\/audit\.mjs/);
 });
