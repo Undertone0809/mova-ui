@@ -22,13 +22,6 @@ It does not edit, upload, install, or calculate a quality score. It skips hidden
 
 Its lexical rules need context: a local reduced-motion marker may live in shared styles or providers, hardcoded timing can be intentional, and a flagged control may be deliberately static. A clean report does not prove correct behavior, and static scans cannot open runtime-only menus or modals.
 
-## Mandatory disposition ledger (whole-app polish)
+## Control inventory summary (reference checklist, never a score target)
 
-For whole-app or multi-component polish, map every detected slot (grouped by the 6 buckets) to one explicit outcome before finishing:
-
-- `upgraded`: replaced with a verified Mova component (see `references/shortlist.json`).
-- `adapted-onto-primitive`: kept existing Base UI / Radix / shadcn / native semantics and grafted Mova motion physics.
-- `intentionally-kept (<reason>)`: deliberately left static or native for restraint, Track A ergonomics, or platform semantics.
-- `unverified (<reason>)`: touched or deferred without runtime verification.
-
-Listing a detected opportunity without upgrading it or recording a deliberate restraint reason counts as a missed control. After polish, run relevant project checks and repeat affected interaction checks.
+After whole-app polish, briefly summarize which detected controls were upgraded (`upgraded` / `adapted-onto-primitive`), intentionally left calm (`intentionally-kept (<reason>)`), or skipped due to missing runtime (`unverified (<reason>)`). Use the inventory to avoid accidental oversights—never to justify ugly hand-rolled styles or visual regressions just to check a box.
