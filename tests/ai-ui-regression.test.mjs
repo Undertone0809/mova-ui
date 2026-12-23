@@ -26,6 +26,16 @@ test('issue board exposes working toolbar and create entry points even when empt
   assert.doesNotMatch(html.match(/<section[^>]*>/)?.[0] ?? '', /overflow-hidden/);
   assert.equal((html.match(/kanban-hidden-column-/g) ?? []).length, 7);
   assert.equal((html.match(/aria-label="Create issue in /g) ?? []).length, 7);
+  assert.match(html, /--rb-lane-max-height:460px/);
+  assert.match(readFileSync('.generated/ui/ai/rudder-issue-board.tsx', 'utf8'), /max-height: var\(--rb-lane-max-height, 460px\)/);
+
+  const customHeightHtml = renderSource('rudder-issue-board', { initialIssues: [], laneMaxHeight: 320 });
+  assert.match(customHeightHtml, /--rb-lane-max-height:320px/);
+  assert.match(renderSource('rudder-issue-board', { laneMaxHeight: ' 60vh ' }), /--rb-lane-max-height:60vh/);
+  for (const laneMaxHeight of [-20, 'auto', 'none', '-10px', '0px', ' ', '460px;color:red']) {
+    const html = renderSource('rudder-issue-board', { initialIssues: [], laneMaxHeight });
+    assert.match(html, /--rb-lane-max-height:460px/);
+  }
 });
 
 test('open sources keeps both header favicons and expanded source links mounted', () => {

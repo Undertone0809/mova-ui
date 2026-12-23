@@ -1,6 +1,6 @@
 {
   "name": "@mova-ui/react",
-  "version": "0.12.2",
+  "version": "0.12.3",
   "license": "MIT",
   "description": "Motion craft for React: 220+ interactive components, AI-native UI primitives, and a coding-agent motion skill for Claude Code, Cursor, and Codex.",
   "private": false,

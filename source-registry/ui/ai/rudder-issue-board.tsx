@@ -46,6 +46,7 @@ import { AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring } 
 import {
   Fragment,
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useId,
@@ -78,6 +79,22 @@ export interface RudderIssueBoardProps {
   className?: string;
   initialIssues?: readonly BoardIssue[];
   onIssuesChange?: (issues: BoardIssue[]) => void;
+  /** Maximum lane height in pixels or a positive CSS length such as 30rem or 60vh (default: 460px). */
+  laneMaxHeight?: number | string;
+}
+
+const DEFAULT_LANE_MAX_HEIGHT = "460px";
+
+function resolveLaneMaxHeight(value?: number | string): string {
+  if (typeof value === "number") {
+    return Number.isFinite(value) && value > 0 ? `${Math.max(1, Math.round(value))}px` : DEFAULT_LANE_MAX_HEIGHT;
+  }
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    const length = /^(\d*\.?\d+)(?:px|r?em|ch|ex|lh|rlh|[dls]?v(?:h|w|min|max|i|b)|cm|mm|in|pt|pc|q)$/i.exec(trimmed);
+    if (length && Number(length[1]) > 0 && Number.isFinite(Number(length[1]))) return trimmed;
+  }
+  return DEFAULT_LANE_MAX_HEIGHT;
 }
 
 const BOARD_STATUSES: readonly BoardStatus[] = ["backlog", "todo", "in_progress", "in_review", "blocked", "done", "cancelled"];
@@ -445,6 +462,7 @@ function BoardColumn({
   justDroppedId,
   reduceMotion,
   isTargetLane,
+  laneMaxHeight,
   onCreate,
 }: {
   issues: BoardIssue[];
@@ -452,9 +470,38 @@ function BoardColumn({
   justDroppedId: string | null;
   reduceMotion: boolean;
   isTargetLane: boolean;
+  laneMaxHeight: string;
   onCreate: (status: BoardStatus, trigger: HTMLElement) => void;
 }) {
   const { isOver, setNodeRef } = useDroppable({ id: status, data: { status, type: "column" } });
+  const [laneEl, setLaneEl] = useState<HTMLDivElement | null>(null);
+  const [verticalEdges, setVerticalEdges] = useState<{ top: boolean; bottom: boolean }>({ top: false, bottom: false });
+  const setLaneRef = useCallback(
+    (node: HTMLDivElement | null) => {
+      setNodeRef(node);
+      setLaneEl(node);
+    },
+    [setNodeRef],
+  );
+
+  useEffect(() => {
+    if (!laneEl) return;
+    const syncEdges = () => {
+      const top = laneEl.scrollTop > 4;
+      const bottom = laneEl.scrollTop + laneEl.clientHeight < laneEl.scrollHeight - 4;
+      setVerticalEdges((prev) => (prev.top === top && prev.bottom === bottom ? prev : { top, bottom }));
+    };
+    syncEdges();
+    laneEl.addEventListener("scroll", syncEdges, { passive: true });
+    const observer = new ResizeObserver(syncEdges);
+    observer.observe(laneEl);
+    Array.from(laneEl.children).forEach((child) => observer.observe(child));
+    return () => {
+      laneEl.removeEventListener("scroll", syncEdges);
+      observer.disconnect();
+    };
+  }, [laneEl, issues.length, laneMaxHeight]);
+
   const meta = STATUS_META[status];
   const highlighted = isOver || isTargetLane;
   return (
@@ -465,7 +512,7 @@ function BoardColumn({
       className="rudder-col flex min-h-0 flex-col"
       style={{ "--rb-s-color": meta.color, "--rb-s-glow": meta.glow } as CSSProperties}
     >
-      <div className="mb-1.5 flex h-8 items-center gap-1.5 px-1.5">
+      <div className="mb-1.5 flex h-8 shrink-0 items-center gap-1.5 px-1.5">
         <StatusIcon status={status} />
         <span className="truncate text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--rb-ink-secondary)]">{meta.label}</span>
         <span className="rudder-count-pill ml-auto shrink-0 rounded-full px-1.5 py-0.5 text-[10.5px] font-medium tabular-nums">{issues.length}</span>
@@ -478,25 +525,42 @@ function BoardColumn({
           <Plus className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
       </div>
-      <div
-        ref={setNodeRef}
-        className="motion-kanban-lane rudder-scroll-y min-h-[152px] flex-1 space-y-2 overflow-y-auto overflow-x-hidden rounded-[12px] border border-transparent p-2 pb-2.5 transition-[background-color,border-color,box-shadow] duration-200 motion-reduce:transition-none"
-        data-over={highlighted ? "true" : "false"}
-        data-status={status}
-        style={{ "--rb-s-color": meta.color, "--rb-s-glow": meta.glow } as CSSProperties}
-        data-testid={`kanban-column-${status}`}
-      >
-        <SortableContext items={issues.map((issue) => issue.id)} strategy={verticalListSortingStrategy}>
-          {issues.map((issue) => (
-            <Fragment key={issue.id}>
-              <SortableIssueCard issue={issue} justDropped={justDroppedId === issue.id} />
-            </Fragment>
-          ))}
-        </SortableContext>
-        {issues.length === 0 ? (
-          <div className="flex h-20 items-center justify-center rounded-[10px] border border-dashed border-[var(--rb-divider)] text-xs text-[color:var(--rb-ink-muted)]">
-            Drop issue here
-          </div>
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        <div
+          ref={setLaneRef}
+          className="motion-kanban-lane rudder-scroll-y flex-1 space-y-2 overflow-y-auto overflow-x-hidden overscroll-y-contain rounded-[12px] border border-transparent p-2 pb-2.5 transition-[background-color,border-color,box-shadow] duration-200 motion-reduce:transition-none"
+          data-over={highlighted ? "true" : "false"}
+          data-scrollable={verticalEdges.top || verticalEdges.bottom ? "true" : "false"}
+          data-status={status}
+          style={{ "--rb-s-color": meta.color, "--rb-s-glow": meta.glow } as CSSProperties}
+          data-testid={`kanban-column-${status}`}
+        >
+          <SortableContext items={issues.map((issue) => issue.id)} strategy={verticalListSortingStrategy}>
+            {issues.map((issue) => (
+              <Fragment key={issue.id}>
+                <SortableIssueCard issue={issue} justDropped={justDroppedId === issue.id} />
+              </Fragment>
+            ))}
+          </SortableContext>
+          {issues.length === 0 ? (
+            <div className="flex h-20 items-center justify-center rounded-[10px] border border-dashed border-[var(--rb-divider)] text-xs text-[color:var(--rb-ink-muted)]">
+              Drop issue here
+            </div>
+          ) : null}
+        </div>
+        {verticalEdges.top ? (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-[1px] top-[1px] h-5 rounded-t-[11px]"
+            style={{ background: "linear-gradient(to bottom, var(--rb-lane-base), transparent)" }}
+          />
+        ) : null}
+        {verticalEdges.bottom ? (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-[1px] bottom-[1px] h-8 rounded-b-[11px]"
+            style={{ background: "linear-gradient(to top, var(--rb-lane-base), transparent)" }}
+          />
         ) : null}
       </div>
     </motion.div>
@@ -808,7 +872,8 @@ function DragOverlayCard({
   );
 }
 
-export function RudderIssueBoard({ theme = "dark", className = "", initialIssues = DEFAULT_ISSUES, onIssuesChange }: RudderIssueBoardProps) {
+export function RudderIssueBoard({ theme = "dark", className = "", initialIssues = DEFAULT_ISSUES, onIssuesChange, laneMaxHeight }: RudderIssueBoardProps) {
+  const resolvedLaneMaxHeight = resolveLaneMaxHeight(laneMaxHeight);
   const rootRef = useRef<HTMLElement>(null);
   const [boardScrollEl, setBoardScrollEl] = useState<HTMLDivElement | null>(null);
   const sortGroupId = useId();
@@ -1131,6 +1196,7 @@ export function RudderIssueBoard({ theme = "dark", className = "", initialIssues
       ref={rootRef}
       data-theme={theme}
       data-dragging-board={activeId ? "true" : "false"}
+      style={{ "--rb-lane-max-height": resolvedLaneMaxHeight } as CSSProperties}
       className={`mova-ai-theme rudder-board flex w-full min-w-0 flex-col rounded-xl border border-[var(--rb-divider)] bg-[var(--rb-shell)] text-[color:var(--rb-ink)] ${className}`}
       aria-label="Rudder issue board"
     >
@@ -1150,7 +1216,7 @@ export function RudderIssueBoard({ theme = "dark", className = "", initialIssues
           --rb-card-shadow-hover: 0 10px 24px -14px rgba(0, 0, 0, 0.72);
           --rb-ink: #f3f4f8;
           --rb-ink-secondary: #bcc0ce;
-          --rb-ink-muted: #8b90a3;
+          --rb-ink-muted: #959aad;
           --rb-divider: rgba(255, 255, 255, 0.085);
           --rb-control: #1f1f27;
           --rb-control-hover: #2a2a36;
@@ -1189,8 +1255,8 @@ export function RudderIssueBoard({ theme = "dark", className = "", initialIssues
           --rb-avatar-rose: #fb7185;
           --rb-avatar-amber: #fbbf24;
           --rb-avatar-teal: #2dd4bf;
-          --rb-scroll-thumb: rgba(255, 255, 255, 0.16);
-          --rb-scroll-thumb-hover: rgba(255, 255, 255, 0.28);
+          --rb-scroll-thumb: rgba(255, 255, 255, 0.22);
+          --rb-scroll-thumb-hover: rgba(255, 255, 255, 0.38);
         }
         .rudder-board[data-theme="light"] {
           --rb-shell: #f6f8fb;
@@ -1245,8 +1311,8 @@ export function RudderIssueBoard({ theme = "dark", className = "", initialIssues
           --rb-avatar-rose: #e11d48;
           --rb-avatar-amber: #d97706;
           --rb-avatar-teal: #0d9488;
-          --rb-scroll-thumb: rgba(15, 23, 42, 0.16);
-          --rb-scroll-thumb-hover: rgba(15, 23, 42, 0.28);
+          --rb-scroll-thumb: rgba(15, 23, 42, 0.22);
+          --rb-scroll-thumb-hover: rgba(15, 23, 42, 0.38);
         }
         .rudder-board :is(button,input,select,summary):focus-visible { outline: 2px solid color-mix(in srgb, var(--rb-status-todo) 75%, var(--rb-ink)); outline-offset: 2px; }
         .rudder-board .rudder-popover {
@@ -1268,8 +1334,16 @@ export function RudderIssueBoard({ theme = "dark", className = "", initialIssues
           width: 184px;
           min-width: 184px;
         }
+        .rudder-board .rudder-board-lanes {
+          min-height: min(380px, calc(var(--rb-lane-max-height, 460px) + 38px));
+        }
+        .rudder-board .rudder-hidden-list {
+          max-height: var(--rb-lane-max-height, 460px);
+        }
         .rudder-board .motion-kanban-lane[data-status]:not(.rudder-hidden-row) {
           position: relative;
+          min-height: min(152px, var(--rb-lane-max-height, 460px));
+          max-height: var(--rb-lane-max-height, 460px);
           background:
             radial-gradient(120% 38% at 50% 0%, color-mix(in srgb, var(--rb-s-glow) 13%, transparent) 0%, transparent 100%),
             color-mix(in srgb, var(--rb-s-glow) 4%, var(--rb-lane-base));
@@ -1395,19 +1469,25 @@ export function RudderIssueBoard({ theme = "dark", className = "", initialIssues
           scrollbar-width: thin;
           scrollbar-color: var(--rb-scroll-thumb) transparent;
         }
-        .rudder-board .rudder-scroll-x::-webkit-scrollbar,
-        .rudder-board .rudder-scroll-y::-webkit-scrollbar {
-          width: 6px;
+        .rudder-board .rudder-scroll-x::-webkit-scrollbar {
           height: 5px;
+        }
+        .rudder-board .rudder-scroll-y::-webkit-scrollbar {
+          width: 9px;
         }
         .rudder-board .rudder-scroll-x::-webkit-scrollbar-track,
         .rudder-board .rudder-scroll-y::-webkit-scrollbar-track {
           background: transparent;
         }
-        .rudder-board .rudder-scroll-x::-webkit-scrollbar-thumb,
+        .rudder-board .rudder-scroll-x::-webkit-scrollbar-thumb {
+          background: var(--rb-scroll-thumb);
+          border-radius: 999px;
+        }
         .rudder-board .rudder-scroll-y::-webkit-scrollbar-thumb {
           background: var(--rb-scroll-thumb);
           border-radius: 999px;
+          border: 2px solid transparent;
+          background-clip: content-box;
         }
         .rudder-board .rudder-scroll-x::-webkit-scrollbar-thumb:hover,
         .rudder-board .rudder-scroll-y::-webkit-scrollbar-thumb:hover {
@@ -1766,7 +1846,7 @@ export function RudderIssueBoard({ theme = "dark", className = "", initialIssues
             className="relative z-0 min-h-0 flex-1"
           >
             {view === "list" ? (
-              <div className="rudder-scroll-y max-h-[580px] overflow-y-auto">
+              <div className="rudder-scroll-y max-h-[520px] overflow-y-auto overscroll-y-contain">
                 {filtered.map((issue) => (
                   <IssueListRow key={issue.id} issue={issue} showReviewerTrack={hasAnyReviewer} />
                 ))}
@@ -1798,7 +1878,7 @@ export function RudderIssueBoard({ theme = "dark", className = "", initialIssues
                     ref={setBoardScrollEl}
                     className="rudder-scroll-x overflow-x-auto overscroll-x-contain px-3 pt-3 pb-4"
                   >
-                    <div className="flex min-h-[380px] w-full items-stretch gap-2.5">
+                    <div className="rudder-board-lanes flex w-full items-stretch gap-2.5">
                       {visibleStatuses.map((status) => (
                         <Fragment key={status}>
                           <BoardColumn
@@ -1807,6 +1887,7 @@ export function RudderIssueBoard({ theme = "dark", className = "", initialIssues
                             justDroppedId={justDroppedId}
                             reduceMotion={reduceMotion}
                             isTargetLane={Boolean(activeId && overStatus === status)}
+                            laneMaxHeight={resolvedLaneMaxHeight}
                             onCreate={openCreate}
                           />
                         </Fragment>
@@ -1820,7 +1901,7 @@ export function RudderIssueBoard({ theme = "dark", className = "", initialIssues
                             <span className="truncate text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--rb-ink-muted)]">Hidden columns</span>
                             <span className="ml-auto shrink-0 rounded-full bg-[var(--rb-control)] px-1.5 py-0.5 text-[10.5px] font-medium tabular-nums text-[color:var(--rb-ink-muted)]">{hiddenStatuses.length}</span>
                           </div>
-                          <div className="space-y-2">
+                          <div className="rudder-scroll-y rudder-hidden-list space-y-2 overflow-y-auto overflow-x-hidden overscroll-y-contain pr-0.5">
                             {hiddenStatuses.map((status) => (
                               <Fragment key={status}>
                                 <HiddenStatus status={status} onCreate={openCreate} />
