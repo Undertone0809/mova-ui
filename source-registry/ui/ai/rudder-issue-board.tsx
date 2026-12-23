@@ -5,8 +5,10 @@ import {
   DndContext,
   DragOverlay,
   KeyboardSensor,
+  MeasuringStrategy,
   PointerSensor,
   closestCenter,
+  defaultDropAnimationSideEffects,
   pointerWithin,
   useDroppable,
   useSensor,
@@ -14,15 +16,47 @@ import {
   type CollisionDetection,
   type DragCancelEvent,
   type DragEndEvent,
+  type DragMoveEvent,
   type DragOverEvent,
   type DragStartEvent,
   type KeyboardCoordinateGetter,
 } from "@dnd-kit/core";
-import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import {
+  SortableContext,
+  defaultAnimateLayoutChanges,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+  type AnimateLayoutChanges,
+} from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { CalendarClock, FolderKanban, Plus, Tags, UserCheck, Filter, List, Columns3, SlidersHorizontal, ArrowUpDown, ChevronDown, Check } from "lucide-react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Fragment, createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useId, type ReactNode, type RefObject, type CSSProperties } from "react";
+import {
+  ArrowUpDown,
+  Check,
+  ChevronDown,
+  Columns3,
+  Filter,
+  FolderKanban,
+  List,
+  Plus,
+  SlidersHorizontal,
+  UserCheck,
+} from "lucide-react";
+import { AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring } from "framer-motion";
+import {
+  Fragment,
+  createContext,
+  useContext,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+  type RefObject,
+} from "react";
 
 export type BoardStatus = "backlog" | "todo" | "in_progress" | "in_review" | "blocked" | "done" | "cancelled";
 
@@ -48,6 +82,11 @@ export interface RudderIssueBoardProps {
 
 const BOARD_STATUSES: readonly BoardStatus[] = ["backlog", "todo", "in_progress", "in_review", "blocked", "done", "cancelled"];
 const AI_THEME_STYLES = "__MOVA_AI_DESIGN_TOKENS__";
+const SILKY_EASE = [0.22, 1, 0.36, 1] as const;
+const SORTABLE_TRANSITION = { duration: 280, easing: "cubic-bezier(0.22, 1, 0.36, 1)" };
+
+const animateCardLayoutChanges: AnimateLayoutChanges = (args) =>
+  defaultAnimateLayoutChanges({ ...args, wasDragging: true });
 
 const createBoardKeyboardCoordinates = (
   getHorizontalTarget: () => BoardStatus | null,
@@ -107,14 +146,42 @@ const createBoardKeyboardCoordinates = (
   };
 };
 
-const STATUS_META: Record<BoardStatus, { color: string; tint: string; label: string; lane: string; laneOver: string }> = {
-  backlog: { color: "var(--mova-ai-neutral-status)", tint: "var(--mova-ai-neutral-status)", label: "Backlog", lane: "border-[var(--mova-ai-border,#3b3b3b)] bg-[var(--mova-ai-canvas,#202020)]", laneOver: "border-[var(--mova-ai-border-strong,#505050)] bg-[var(--mova-ai-hover,#2d2d2d)]" },
-  todo: { color: "var(--mova-ai-info)", tint: "var(--mova-ai-info-tint)", label: "To do", lane: "border-[var(--mova-ai-border,#3b3b3b)] bg-[var(--mova-ai-canvas,#202020)]", laneOver: "border-[var(--mova-ai-border-strong,#505050)] bg-[var(--mova-ai-hover,#2d2d2d)]" },
-  in_progress: { color: "var(--mova-ai-warning)", tint: "var(--mova-ai-warning-tint)", label: "In progress", lane: "border-[var(--mova-ai-border,#3b3b3b)] bg-[var(--mova-ai-canvas,#202020)]", laneOver: "border-[var(--mova-ai-border-strong,#505050)] bg-[var(--mova-ai-hover,#2d2d2d)]" },
-  in_review: { color: "#8b6bd9", tint: "#8b6bd9", label: "In review", lane: "border-[var(--mova-ai-border,#3b3b3b)] bg-[var(--mova-ai-canvas,#202020)]", laneOver: "border-[var(--mova-ai-border-strong,#505050)] bg-[var(--mova-ai-hover,#2d2d2d)]" },
-  blocked: { color: "var(--mova-ai-danger)", tint: "var(--mova-ai-danger-tint)", label: "Blocked", lane: "border-[var(--mova-ai-border,#3b3b3b)] bg-[var(--mova-ai-canvas,#202020)]", laneOver: "border-[var(--mova-ai-border-strong,#505050)] bg-[var(--mova-ai-hover,#2d2d2d)]" },
-  done: { color: "var(--mova-ai-success)", tint: "var(--mova-ai-success-tint)", label: "Done", lane: "border-[var(--mova-ai-border,#3b3b3b)] bg-[var(--mova-ai-canvas,#202020)]", laneOver: "border-[var(--mova-ai-border-strong,#505050)] bg-[var(--mova-ai-hover,#2d2d2d)]" },
-  cancelled: { color: "var(--mova-ai-neutral-status)", tint: "var(--mova-ai-neutral-status)", label: "Cancelled", lane: "border-[var(--mova-ai-border,#3b3b3b)] bg-[var(--mova-ai-canvas,#202020)]", laneOver: "border-[var(--mova-ai-border-strong,#505050)] bg-[var(--mova-ai-hover,#2d2d2d)]" },
+const STATUS_META: Record<BoardStatus, { color: string; glow: string; label: string }> = {
+  backlog: {
+    color: "var(--rb-status-backlog)",
+    glow: "var(--rb-status-backlog-glow)",
+    label: "Backlog",
+  },
+  todo: {
+    color: "var(--rb-status-todo)",
+    glow: "var(--rb-status-todo-glow)",
+    label: "To do",
+  },
+  in_progress: {
+    color: "var(--rb-status-in-progress)",
+    glow: "var(--rb-status-in-progress-glow)",
+    label: "In progress",
+  },
+  in_review: {
+    color: "var(--rb-status-in-review)",
+    glow: "var(--rb-status-in-review-glow)",
+    label: "In review",
+  },
+  blocked: {
+    color: "var(--rb-status-blocked)",
+    glow: "var(--rb-status-blocked-glow)",
+    label: "Blocked",
+  },
+  done: {
+    color: "var(--rb-status-done)",
+    glow: "var(--rb-status-done-glow)",
+    label: "Done",
+  },
+  cancelled: {
+    color: "var(--rb-status-cancelled)",
+    glow: "var(--rb-status-cancelled-glow)",
+    label: "Cancelled",
+  },
 };
 
 const DEFAULT_ISSUES: readonly BoardIssue[] = [
@@ -127,16 +194,41 @@ const DEFAULT_ISSUES: readonly BoardIssue[] = [
   { id: "R6Z-207", title: "Remove the loaded Issues hint from the shell", status: "done", priority: "medium", assignee: "Theo", project: "Rudder-dev", labels: ["Feature"], created: "Aug 19" },
 ];
 
+function labelTone(label: string): string {
+  const key = label.trim().toLowerCase();
+  if (key === "bug" || key === "incident" || key === "blocked") return "var(--rb-label-bug)";
+  if (key === "spec" || key === "docs" || key === "proposal") return "var(--rb-label-spec)";
+  if (key === "feature" || key === "ui" || key === "motion") return "var(--rb-label-feature)";
+  return "var(--rb-label-other)";
+}
+
+const AVATAR_TONES = [
+  "var(--rb-avatar-sky)",
+  "var(--rb-avatar-emerald)",
+  "var(--rb-avatar-violet)",
+  "var(--rb-avatar-rose)",
+  "var(--rb-avatar-amber)",
+  "var(--rb-avatar-teal)",
+] as const;
+
+function avatarTone(name: string): string {
+  let hash = 0;
+  for (let i = 0; i < name.length; i += 1) {
+    hash = (hash * 31 + name.charCodeAt(i)) >>> 0;
+  }
+  return AVATAR_TONES[hash % AVATAR_TONES.length];
+}
+
 function StatusIcon({ status }: { status: BoardStatus }) {
   const common = { stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round" as const };
   return (
     <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center" data-slot="issue-status-icon" data-status={status} style={{ color: STATUS_META[status].color }} aria-hidden="true">
       <svg viewBox="0 0 16 16" className="h-full w-full overflow-visible" fill="none">
-        {status === "backlog" ? <circle cx="8" cy="8" r="5.5" {...common} strokeDasharray="1 3" /> : null}
+        {status === "backlog" ? <circle cx="8" cy="8" r="5.5" {...common} strokeDasharray="1.2 3.1" /> : null}
         {status === "todo" ? <circle cx="8" cy="8" r="5.5" {...common} /> : null}
-        {status === "in_progress" ? <><circle cx="8" cy="8" r="5.5" {...common} opacity="0.22" /><path d="M8 2.5a5.5 5.5 0 0 1 5.5 5.5" {...common} strokeWidth="2.4" /><path d="M13.5 8a5.5 5.5 0 0 1-5.5 5.5" {...common} strokeWidth="2.4" opacity="0.72" /></> : null}
-        {status === "in_review" ? <><circle cx="8" cy="8" r="5.5" {...common} /><circle cx="8" cy="8" r="2" fill="currentColor" /></> : null}
-        {status === "done" ? <><circle cx="8" cy="8" r="6.5" fill="currentColor" /><path d="M4.75 8.25 7 10.5l4.25-5" stroke="var(--mova-ai-status-on,#fff)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></> : null}
+        {status === "in_progress" ? <><circle cx="8" cy="8" r="5.5" {...common} opacity="0.24" /><path d="M8 2.5a5.5 5.5 0 0 1 5.5 5.5" {...common} strokeWidth="2.35" /><path d="M13.5 8a5.5 5.5 0 0 1-5.5 5.5" {...common} strokeWidth="2.35" opacity="0.72" /></> : null}
+        {status === "in_review" ? <><circle cx="8" cy="8" r="5.5" {...common} /><circle cx="8" cy="8" r="2.2" fill="currentColor" /></> : null}
+        {status === "done" ? <><circle cx="8" cy="8" r="6.5" fill="currentColor" /><path d="M4.75 8.25 7 10.5l4.25-5" stroke="var(--rb-status-check-ink)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></> : null}
         {status === "cancelled" ? <><circle cx="8" cy="8" r="6" fill="currentColor" opacity="0.16" /><circle cx="8" cy="8" r="5.5" {...common} /><path d="m5.25 5.25 5.5 5.5m0-5.5-5.5 5.5" {...common} /></> : null}
         {status === "blocked" ? <><path d="M5.1 2.25h5.8l3.05 3.05v5.4l-3.05 3.05H5.1L2.05 10.7V5.3Z" {...common} strokeLinejoin="round" /><path d="m5.25 5.25 5.5 5.5" {...common} /></> : null}
       </svg>
@@ -146,11 +238,17 @@ function StatusIcon({ status }: { status: BoardStatus }) {
 
 function PriorityIcon({ priority }: { priority: BoardIssue["priority"] }) {
   const active = priority === "critical" ? 4 : priority === "high" ? 3 : priority === "medium" ? 2 : 1;
-  const tone = priority === "critical" ? "var(--mova-ai-danger)" : priority === "high" ? "var(--mova-ai-warning)" : priority === "medium" ? "var(--mova-ai-info)" : "var(--mova-ai-neutral-status)";
+  const tone = priority === "critical"
+    ? "var(--rb-priority-critical)"
+    : priority === "high"
+      ? "var(--rb-priority-high)"
+      : priority === "medium"
+        ? "var(--rb-priority-medium)"
+        : "var(--rb-priority-low)";
   const heights = [4, 6, 10, 14];
   return (
     <span className="inline-flex h-3.5 w-4 items-end gap-[2px]" style={{ color: tone }} aria-hidden="true">
-      {heights.map((height, index) => <span className="w-[3px] rounded-[1px] bg-current" key={height} style={{ height: `${height}px`, opacity: index < active ? 1 : 0.25 }} />)}
+      {heights.map((height, index) => <span className="w-[3px] rounded-[1px] bg-current" key={height} style={{ height: `${height}px`, opacity: index < active ? 1 : 0.24 }} />)}
     </span>
   );
 }
@@ -160,98 +258,248 @@ type DisplayField = typeof DISPLAY_FIELDS[number];
 const DisplayContext = createContext<readonly DisplayField[]>(DISPLAY_FIELDS.filter((field) => field !== "Updated"));
 
 function MemberAvatar({ name }: { name: string }) {
-  return <span aria-hidden="true" className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[var(--mova-ai-hover-strong,#e9e9e9)] text-[9px] font-semibold text-[color:var(--mova-ai-ink,#202020)]">{name.slice(0, 1)}</span>;
-}
-
-function IssueListRow({ issue }: { issue: BoardIssue }) {
-  const display = useContext(DisplayContext);
-  return <article className="rudder-list-row border-b border-[var(--mova-ai-border-soft,#ededed)] px-4 py-3" data-testid={`issue-row-${issue.id}`}>
-    <div className="flex min-w-0 items-start gap-2.5">
-      <span className="mt-0.5" title={STATUS_META[issue.status].label}><span className="sr-only">{STATUS_META[issue.status].label}</span><StatusIcon status={issue.status} /></span>
-      {display.includes("Identifier") ? <span className="shrink-0 pt-0.5 font-mono text-xs text-[color:var(--mova-ai-ink-muted,#858585)]">{issue.id}</span> : null}
-      <h3 className="min-w-0 flex-1 break-words text-sm font-medium leading-relaxed text-[color:var(--mova-ai-ink,#202020)]">{issue.title}</h3>
-    </div>
-    <div className="rudder-list-meta flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 text-xs text-[color:var(--mova-ai-ink-secondary,#666)]">
-      {display.includes("Priority") ? <span title={`${issue.priority} priority`}><span className="sr-only">{issue.priority} priority</span><PriorityIcon priority={issue.priority} /></span> : null}
-      {display.includes("Labels") ? issue.labels.map((label) => <span key={label} className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[var(--mova-ai-border,#dedede)] px-2 py-0.5"><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--mova-ai-neutral-status,#69737d)]" /><span className="break-words">{label}</span></span>) : null}
-      {display.includes("Assignee") ? <span className="inline-flex min-w-0 items-center gap-1.5"><MemberAvatar name={issue.assignee} /><span className="break-words">{issue.assignee}</span></span> : null}
-      {display.includes("Reviewer") && issue.reviewer ? <span className="inline-flex items-center gap-1" title="Reviewer"><UserCheck className="h-3 w-3 shrink-0" />{issue.reviewer}</span> : null}
-      {display.includes("Project") ? <span className="rudder-list-project break-words">{issue.project}</span> : null}
-      {display.includes("Created") ? <span className="whitespace-nowrap">{issue.created}</span> : null}
-      {display.includes("Updated") ? <span className="whitespace-nowrap">Updated {issue.updated ?? issue.created}</span> : null}
-    </div>
-  </article>;
-}
-
-function IssueCardBody({ issue }: { issue: BoardIssue }) {
-  const display = useContext(DisplayContext);
+  const tone = avatarTone(name);
   return (
-    <div className="min-w-0">
-      <div className="flex min-w-0 items-start gap-2">
-        <span className="min-w-0 flex-1 font-mono text-xs text-[color:var(--mova-ai-ink-muted,#858585)]">{display.includes("Identifier") ? issue.id : ""}</span>
-        {display.includes("Assignee") ? <span className="inline-flex min-w-0 max-w-[8.5rem] shrink items-center gap-1 overflow-hidden text-xs text-[color:var(--mova-ai-ink-secondary,#666)]">
-          <MemberAvatar name={issue.assignee} />
-          <span className="truncate">{issue.assignee}</span>
-        </span> : null}
-      </div>
-      <p className="mt-2 break-words text-sm leading-snug text-[color:var(--mova-ai-ink,#202020)]">{issue.title}</p>
-      {display.includes("Priority") ? <div className="mt-2 flex min-w-0 items-center gap-1.5 overflow-hidden text-xs text-[color:var(--mova-ai-ink-muted,#858585)]">
-        <PriorityIcon priority={issue.priority} />
-        <span className="capitalize">{issue.priority}</span>
-      </div> : null}
-      <div className="mt-2 space-y-1.5 border-t border-[var(--mova-ai-border-soft,#ededed)] pt-2 text-xs text-[color:var(--mova-ai-ink-muted,#858585)]">
-        {display.includes("Project") ? <div className="grid min-w-0 grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-2"><span className="inline-flex items-center gap-1.5"><FolderKanban className="h-3 w-3" />Project</span><span className="truncate text-right">{issue.project}</span></div> : null}
-        {display.includes("Reviewer") && issue.reviewer ? <div className="grid min-w-0 grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-2"><span className="inline-flex items-center gap-1.5"><UserCheck className="h-3 w-3" />Reviewer</span><span className="truncate text-right">{issue.reviewer}</span></div> : null}
-        {display.includes("Labels") ? <div className="grid min-w-0 grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-2"><span className="inline-flex items-center gap-1.5"><Tags className="h-3 w-3" />Labels</span><span className="truncate text-right"><span className="inline-flex items-center gap-1 rounded-full border border-[var(--mova-ai-border,#dedede)] px-1.5 py-0.5 text-[10px]"><span className="h-1.5 w-1.5 rounded-full bg-[var(--mova-ai-neutral-status,#69737d)]" />{issue.labels[0] ?? "None"}</span></span></div> : null}
-        {display.includes("Created") ? <div className="grid min-w-0 grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-2"><span className="inline-flex items-center gap-1.5"><CalendarClock className="h-3 w-3" />Created</span><span className="truncate text-right">{issue.created}</span></div> : null}
-        {display.includes("Updated") ? <div className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-2"><span>Updated</span><span className="truncate text-right">{issue.updated ?? issue.created}</span></div> : null}
-      </div>
-    </div>
+    <span
+      aria-hidden="true"
+      className="rudder-avatar inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full text-[10px] font-semibold"
+      style={{ "--rb-av": tone } as CSSProperties}
+    >
+      {name.slice(0, 1).toUpperCase()}
+    </span>
   );
 }
 
-function SortableIssueCard({ issue }: { issue: BoardIssue }) {
-  const { attributes, isDragging, listeners, setNodeRef, transform, transition } = useSortable({ id: issue.id, data: { status: issue.status, type: "issue" } });
+function LabelPill({ label, compact = false }: { label: string; compact?: boolean }) {
+  const tone = labelTone(label);
   return (
-    <article
-      ref={setNodeRef}
-      style={{ transform: CSS.Transform.toString(transform), transition }}
-      {...attributes}
-      {...listeners}
-      className={`motion-kanban-card cursor-grab touch-pan-x overflow-hidden rounded-[9px] border border-[var(--mova-ai-border,#dedede)] bg-[var(--mova-ai-surface,#fff)] p-2.5 outline-none transition-[box-shadow,opacity,border-color] motion-reduce:transition-none focus-visible:border-[var(--mova-ai-border-strong,#c8c8c8)] focus-visible:ring-2 focus-visible:ring-[var(--mova-ai-border-strong,#c8c8c8)] active:cursor-grabbing ${isDragging ? "opacity-25" : "hover:border-[var(--mova-ai-border-strong,#c8c8c8)] hover:shadow-sm"}`}
-      data-dragging={isDragging ? "true" : "false"}
-      data-issue-id={issue.id}
-      data-testid={`kanban-card-${issue.id}`}
+    <span
+      className={`rudder-label-pill inline-flex max-w-full items-center gap-1.5 rounded-md ${compact ? "px-1.5 py-0.5 text-[10.5px] font-medium" : "px-2 py-0.5 text-[11px] font-medium"}`}
+      style={{ "--rb-lb": tone } as CSSProperties}
     >
-      <IssueCardBody issue={issue} />
+      <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: tone }} />
+      <span className="truncate">{label}</span>
+    </span>
+  );
+}
+
+function IssueListRow({ issue, showReviewerTrack }: { issue: BoardIssue; showReviewerTrack: boolean }) {
+  const display = useContext(DisplayContext);
+  return (
+    <article className="rudder-list-row border-b border-[var(--rb-divider)] px-4 py-2.5 transition-colors hover:bg-[var(--rb-control-hover)]" data-testid={`issue-row-${issue.id}`}>
+      <div className="flex min-w-0 items-start gap-2.5">
+        <span className="mt-0.5 shrink-0" title={STATUS_META[issue.status].label}><span className="sr-only">{STATUS_META[issue.status].label}</span><StatusIcon status={issue.status} /></span>
+        {display.includes("Identifier") ? <span title={issue.id} className="min-w-[58px] max-w-[120px] shrink-0 truncate pt-0.5 font-mono text-xs tabular-nums text-[color:var(--rb-ink-muted)]">{issue.id}</span> : null}
+        <h3 className="min-w-0 flex-1 break-words text-[13.5px] font-medium leading-[1.45] text-[color:var(--rb-ink)]">{issue.title}</h3>
+      </div>
+      <div className="rudder-list-meta text-xs text-[color:var(--rb-ink-secondary)]">
+        {display.includes("Priority") ? (
+          <span className="rudder-list-col rudder-list-col-priority" title={`${issue.priority} priority`}>
+            <span className="sr-only">{issue.priority} priority</span>
+            <PriorityIcon priority={issue.priority} />
+          </span>
+        ) : null}
+        {display.includes("Labels") ? (
+          <span className="rudder-list-col rudder-list-col-label flex-wrap gap-1">
+            {issue.labels.length > 0
+              ? issue.labels.map((label, index) => <LabelPill key={`${label}-${index}`} label={label} />)
+              : <span className="text-[color:var(--rb-ink-muted)]">—</span>}
+          </span>
+        ) : null}
+        {display.includes("Assignee") ? (
+          <span className="rudder-list-col rudder-list-col-assignee">
+            <MemberAvatar name={issue.assignee} />
+            <span className="truncate">{issue.assignee}</span>
+          </span>
+        ) : null}
+        {display.includes("Reviewer") && showReviewerTrack ? (
+          issue.reviewer ? (
+            <span className="rudder-list-col rudder-list-col-reviewer text-[color:var(--rb-ink-muted)]" title={`Reviewer: ${issue.reviewer}`}>
+              <UserCheck className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <span className="truncate">{issue.reviewer}</span>
+            </span>
+          ) : (
+            <span className="rudder-list-col rudder-list-col-reviewer rudder-list-spacer" aria-hidden="true" />
+          )
+        ) : null}
+        {display.includes("Project") ? (
+          <span className="rudder-list-col rudder-list-col-project truncate text-[color:var(--rb-ink-muted)]">{issue.project}</span>
+        ) : null}
+        {display.includes("Created") ? (
+          <span className="rudder-list-col rudder-list-col-date whitespace-nowrap tabular-nums text-[color:var(--rb-ink-muted)]">{issue.created}</span>
+        ) : null}
+        {display.includes("Updated") ? (
+          <span className="rudder-list-col rudder-list-col-updated whitespace-nowrap tabular-nums text-[color:var(--rb-ink-muted)]">Upd {issue.updated ?? issue.created}</span>
+        ) : null}
+      </div>
     </article>
   );
 }
 
-function BoardColumn({ issues, status, onCreate }: { issues: BoardIssue[]; status: BoardStatus; onCreate: (status: BoardStatus, trigger: HTMLElement) => void }) {
+function IssueCardBody({ issue }: { issue: BoardIssue }) {
+  const display = useContext(DisplayContext);
+  const showSignalRow = display.includes("Priority") || (display.includes("Labels") && issue.labels.length > 0);
+  const showFooterLeft = display.includes("Project") || (display.includes("Reviewer") && Boolean(issue.reviewer));
+  const showFooterRight = display.includes("Created") || display.includes("Updated");
+  const showFooterRow = showFooterLeft || showFooterRight;
+
+  return (
+    <div className="min-w-0">
+      {(display.includes("Identifier") || display.includes("Assignee")) ? (
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="min-w-0 flex-1 truncate font-mono text-[11px] font-medium tracking-[-0.01em] text-[color:var(--rb-ink-muted)]">
+            {display.includes("Identifier") ? issue.id : ""}
+          </span>
+          {display.includes("Assignee") ? (
+            <span className="inline-flex min-w-0 max-w-[7.5rem] shrink items-center gap-1.5 overflow-hidden text-[11.5px] text-[color:var(--rb-ink-secondary)]">
+              <MemberAvatar name={issue.assignee} />
+              <span className="truncate">{issue.assignee}</span>
+            </span>
+          ) : null}
+        </div>
+      ) : null}
+
+      <p className="mt-1.5 break-words text-[13px] font-medium leading-[1.38] text-[color:var(--rb-ink)]">{issue.title}</p>
+
+      {showSignalRow ? (
+        <div className="mt-2.5 flex min-w-0 flex-wrap items-center justify-between gap-1.5">
+          {display.includes("Priority") ? (
+            <span className="inline-flex items-center gap-1.5 text-[11.5px] text-[color:var(--rb-ink-secondary)]">
+              <PriorityIcon priority={issue.priority} />
+              <span className="capitalize">{issue.priority}</span>
+            </span>
+          ) : <span />}
+          {display.includes("Labels") && issue.labels[0] ? <LabelPill label={issue.labels[0]} compact /> : null}
+        </div>
+      ) : null}
+
+      {showFooterRow ? (
+        <div className="mt-2 flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[11px] text-[color:var(--rb-ink-muted)]">
+          <div className="flex min-w-0 items-center gap-2">
+            {display.includes("Project") ? (
+              <span className="inline-flex min-w-0 items-center gap-1 truncate">
+                <FolderKanban className="h-3 w-3 shrink-0 opacity-80" aria-hidden="true" />
+                <span className="truncate">{issue.project}</span>
+              </span>
+            ) : null}
+            {display.includes("Reviewer") && issue.reviewer ? (
+              <span className="inline-flex min-w-0 items-center gap-1 truncate" title={`Reviewer: ${issue.reviewer}`}>
+                <UserCheck className="h-3 w-3 shrink-0 opacity-80" aria-hidden="true" />
+                <span className="truncate">{issue.reviewer}</span>
+              </span>
+            ) : null}
+          </div>
+          {showFooterRight ? (
+            <span className="ml-auto inline-flex shrink-0 items-center gap-2 tabular-nums">
+              {display.includes("Created") ? <span>{issue.created}</span> : null}
+              {display.includes("Updated") ? <span>Upd {issue.updated ?? issue.created}</span> : null}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function SortableIssueCard({ issue, justDropped }: { issue: BoardIssue; justDropped: boolean }) {
+  const { attributes, isDragging, listeners, setNodeRef, transform, transition } = useSortable({
+    id: issue.id,
+    data: { status: issue.status, type: "issue" },
+    transition: SORTABLE_TRANSITION,
+    animateLayoutChanges: animateCardLayoutChanges,
+  });
+  const style: CSSProperties = {
+    transform: CSS.Translate.toString(transform),
+    transition,
+  };
+  return (
+    <article
+      ref={setNodeRef}
+      style={style}
+      {...attributes}
+      {...listeners}
+      className={`motion-kanban-card relative cursor-grab touch-pan-x overflow-hidden rounded-[10px] border p-2.5 outline-none motion-reduce:transition-none active:cursor-grabbing ${isDragging ? "rudder-card-slot" : "rudder-card"}`}
+      data-dragging={isDragging ? "true" : "false"}
+      data-just-dropped={justDropped ? "true" : "false"}
+      data-issue-id={issue.id}
+      data-testid={`kanban-card-${issue.id}`}
+    >
+      <div className={isDragging ? "pointer-events-none opacity-0" : ""}>
+        <IssueCardBody issue={issue} />
+      </div>
+      {isDragging ? (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 flex items-center justify-center text-[11px] font-medium tracking-[0.02em] text-[color:var(--rb-s-color)] opacity-85"
+        >
+          Drop here
+        </span>
+      ) : null}
+    </article>
+  );
+}
+
+function BoardColumn({
+  issues,
+  status,
+  justDroppedId,
+  reduceMotion,
+  isTargetLane,
+  onCreate,
+}: {
+  issues: BoardIssue[];
+  status: BoardStatus;
+  justDroppedId: string | null;
+  reduceMotion: boolean;
+  isTargetLane: boolean;
+  onCreate: (status: BoardStatus, trigger: HTMLElement) => void;
+}) {
   const { isOver, setNodeRef } = useDroppable({ id: status, data: { status, type: "column" } });
   const meta = STATUS_META[status];
+  const highlighted = isOver || isTargetLane;
   return (
-    <div className="flex min-h-0 w-[260px] min-w-[260px] shrink-0 flex-col">
-      <div className="mb-1 flex items-center gap-2 px-2 py-2">
+    <motion.div
+      initial={reduceMotion ? false : { opacity: 0, x: 8, scale: 0.99 }}
+      animate={{ opacity: 1, x: 0, scale: 1 }}
+      transition={{ duration: reduceMotion ? 0 : 0.24, ease: SILKY_EASE }}
+      className="rudder-col flex min-h-0 flex-col"
+      style={{ "--rb-s-color": meta.color, "--rb-s-glow": meta.glow } as CSSProperties}
+    >
+      <div className="mb-1.5 flex h-8 items-center gap-1.5 px-1.5">
         <StatusIcon status={status} />
-        <span className="text-xs font-semibold uppercase tracking-wide text-[color:var(--mova-ai-ink-secondary,#666)]">{meta.label}</span>
-        <span className="ml-auto text-xs tabular-nums text-[color:var(--mova-ai-ink-muted,#858585)]">{issues.length}</span>
-        <button type="button" onClick={(event) => onCreate(status, event.currentTarget)} aria-label={`Create issue in ${meta.label}`} className="rounded p-1 hover:bg-[var(--mova-ai-hover-strong,#e9e9e9)] focus-visible:ring-2 focus-visible:ring-[var(--mova-ai-border-strong,#c8c8c8)]"><Plus className="h-3.5 w-3.5 text-[color:var(--mova-ai-ink-muted,#858585)]" aria-hidden="true" /></button>
+        <span className="truncate text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--rb-ink-secondary)]">{meta.label}</span>
+        <span className="rudder-count-pill ml-auto shrink-0 rounded-full px-1.5 py-0.5 text-[10.5px] font-medium tabular-nums">{issues.length}</span>
+        <button
+          type="button"
+          onClick={(event) => onCreate(status, event.currentTarget)}
+          aria-label={`Create issue in ${meta.label}`}
+          className="shrink-0 rounded-md p-1 text-[color:var(--rb-ink-muted)] transition-colors hover:bg-[var(--rb-control-hover)] hover:text-[color:var(--rb-ink)]"
+        >
+          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+        </button>
       </div>
       <div
         ref={setNodeRef}
-        className={`motion-kanban-lane min-h-[160px] flex-1 space-y-1.5 overflow-y-auto rounded-[9px] border p-1.5 transition-colors motion-reduce:transition-none ${isOver ? meta.laneOver : meta.lane}`}
-        data-over={isOver ? "true" : "false"}
+        className="motion-kanban-lane rudder-scroll-y min-h-[152px] flex-1 space-y-2 overflow-y-auto overflow-x-hidden rounded-[12px] border border-transparent p-2 pb-2.5 transition-[background-color,border-color,box-shadow] duration-200 motion-reduce:transition-none"
+        data-over={highlighted ? "true" : "false"}
         data-status={status}
-        style={{ "--lane-status": meta.color, "--lane-tint": meta.tint } as CSSProperties}
+        style={{ "--rb-s-color": meta.color, "--rb-s-glow": meta.glow } as CSSProperties}
         data-testid={`kanban-column-${status}`}
       >
         <SortableContext items={issues.map((issue) => issue.id)} strategy={verticalListSortingStrategy}>
-          {issues.map((issue) => <Fragment key={issue.id}><SortableIssueCard issue={issue} /></Fragment>)}
+          {issues.map((issue) => (
+            <Fragment key={issue.id}>
+              <SortableIssueCard issue={issue} justDropped={justDroppedId === issue.id} />
+            </Fragment>
+          ))}
         </SortableContext>
+        {issues.length === 0 ? (
+          <div className="flex h-20 items-center justify-center rounded-[10px] border border-dashed border-[var(--rb-divider)] text-xs text-[color:var(--rb-ink-muted)]">
+            Drop issue here
+          </div>
+        ) : null}
       </div>
-    </div>
+    </motion.div>
   );
 }
 
@@ -259,11 +507,180 @@ function HiddenStatus({ status, onCreate }: { status: BoardStatus; onCreate: (st
   const { isOver, setNodeRef } = useDroppable({ id: status, data: { status, type: "hidden-column" } });
   const meta = STATUS_META[status];
   return (
-    <div ref={setNodeRef} className={`motion-kanban-lane flex items-center gap-2 rounded-[9px] border px-2 py-2 transition-colors motion-reduce:transition-none ${isOver ? meta.laneOver : meta.lane}`} data-over={isOver ? "true" : "false"} data-status={status} style={{ "--lane-status": meta.color, "--lane-tint": meta.tint } as CSSProperties} data-testid={`kanban-hidden-column-${status}`}>
+    <div
+      ref={setNodeRef}
+      className="motion-kanban-lane rudder-hidden-row flex items-center gap-2 rounded-[10px] border px-2.5 py-2 transition-[background-color,border-color,box-shadow,transform] duration-200 motion-reduce:transition-none"
+      data-over={isOver ? "true" : "false"}
+      data-status={status}
+      style={{ "--rb-s-color": meta.color, "--rb-s-glow": meta.glow } as CSSProperties}
+      data-testid={`kanban-hidden-column-${status}`}
+    >
       <StatusIcon status={status} />
-      <span className="min-w-0 flex-1 text-xs font-semibold uppercase tracking-wide text-[color:var(--mova-ai-ink-secondary,#666)]">{meta.label}</span>
-      <span className="text-xs tabular-nums text-[color:var(--mova-ai-ink-muted,#858585)]">0</span>
-      <button type="button" onClick={(event) => onCreate(status, event.currentTarget)} aria-label={`Create issue in ${meta.label}`} className="rounded p-1 hover:bg-[var(--mova-ai-hover-strong,#e9e9e9)] focus-visible:ring-2 focus-visible:ring-[var(--mova-ai-border-strong,#c8c8c8)]"><Plus className="h-3.5 w-3.5 text-[color:var(--mova-ai-ink-muted,#858585)]" aria-hidden="true" /></button>
+      <span className="min-w-0 flex-1 truncate text-[10.5px] font-semibold uppercase tracking-[0.05em] text-[color:var(--rb-ink-secondary)]">{meta.label}</span>
+      <span className="shrink-0 text-[10.5px] font-medium tabular-nums text-[color:var(--rb-ink-muted)]">{isOver ? "Drop" : "0"}</span>
+      <button
+        type="button"
+        onClick={(event) => onCreate(status, event.currentTarget)}
+        aria-label={`Create issue in ${meta.label}`}
+        className="shrink-0 rounded-md p-1 text-[color:var(--rb-ink-muted)] transition-colors hover:bg-[var(--rb-control-hover)] hover:text-[color:var(--rb-ink)]"
+      >
+        <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
+
+function CreateStatusPicker({ value, onChange }: { value: BoardStatus; onChange: (status: BoardStatus) => void }) {
+  const reducedMotion = useReducedMotion();
+  const [open, setOpen] = useState(false);
+  const [focusedIndex, setFocusedIndex] = useState(() => Math.max(0, BOARD_STATUSES.indexOf(value)));
+  const root = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const listId = useId();
+  useLayoutEffect(() => {
+    if (!open) return;
+    const container = root.current;
+    const popup = panel.current;
+    const board = container?.closest<HTMLElement>('section[aria-label="Rudder issue board"]');
+    if (!container || !popup || !board) return;
+    const position = () => {
+      const anchor = container.getBoundingClientRect();
+      const bounds = board.getBoundingClientRect();
+      const scale = container.offsetWidth ? anchor.width / container.offsetWidth : 1;
+      if (!scale) return;
+      const inset = 8 * scale;
+      popup.style.maxWidth = `${Math.max(0, (bounds.width - inset * 2) / scale)}px`;
+      const width = popup.getBoundingClientRect().width;
+      const left = Math.max(bounds.left + inset, Math.min(anchor.right - width, bounds.right - inset - width));
+      popup.style.left = `${(left - anchor.left) / scale}px`;
+      popup.style.right = "auto";
+    };
+    position();
+    const observer = new ResizeObserver(position);
+    observer.observe(board);
+    observer.observe(container);
+    window.addEventListener("resize", position);
+    return () => { observer.disconnect(); window.removeEventListener("resize", position); };
+  }, [open]);
+  useEffect(() => {
+    if (!open) return;
+    const selectedIdx = Math.max(0, BOARD_STATUSES.indexOf(value));
+    setFocusedIndex(selectedIdx);
+    const frame = requestAnimationFrame(() => {
+      optionRefs.current[selectedIdx]?.focus();
+    });
+    const dismiss = (event: PointerEvent) => {
+      if (!root.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", dismiss);
+    return () => {
+      window.cancelAnimationFrame?.(frame);
+      document.removeEventListener("pointerdown", dismiss);
+    };
+  }, [open, value]);
+
+  const moveFocus = (nextIndex: number) => {
+    const wrapped = (nextIndex + BOARD_STATUSES.length) % BOARD_STATUSES.length;
+    setFocusedIndex(wrapped);
+    optionRefs.current[wrapped]?.focus();
+  };
+
+  return (
+    <div
+      ref={root}
+      className="relative"
+      onBlur={(event) => {
+        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget as Node)) {
+          setOpen(false);
+        }
+      }}
+      onKeyDown={(event) => {
+        if (!open) return;
+        if (event.key === "Escape") {
+          event.preventDefault();
+          event.stopPropagation();
+          setOpen(false);
+          trigger.current?.focus();
+        } else if (event.key === "Tab") {
+          setOpen(false);
+        } else if (event.key === "ArrowDown") {
+          event.preventDefault();
+          moveFocus(focusedIndex + 1);
+        } else if (event.key === "ArrowUp") {
+          event.preventDefault();
+          moveFocus(focusedIndex - 1);
+        } else if (event.key === "Home") {
+          event.preventDefault();
+          moveFocus(0);
+        } else if (event.key === "End") {
+          event.preventDefault();
+          moveFocus(BOARD_STATUSES.length - 1);
+        }
+      }}
+    >
+      <button
+        ref={trigger}
+        type="button"
+        aria-label="New issue status"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={listId}
+        onClick={() => setOpen((current) => !current)}
+        onKeyDown={(event) => {
+          if (!open && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+            event.preventDefault();
+            setOpen(true);
+          }
+        }}
+        className="flex items-center gap-1.5 rounded-lg border border-[var(--rb-card-border)] bg-[var(--rb-control)] px-2.5 py-1.5 text-xs text-[color:var(--rb-ink)] transition-colors hover:bg-[var(--rb-control-hover)]"
+      >
+        <StatusIcon status={value} />
+        <span>{STATUS_META[value].label}</span>
+        <ChevronDown className={`h-3 w-3 text-[color:var(--rb-ink-muted)] transition-transform duration-150 ${open ? "rotate-180" : ""}`} />
+      </button>
+      <AnimatePresence initial={false}>
+        {open ? (
+          <motion.div
+            ref={panel}
+            id={listId}
+            role="listbox"
+            aria-label="Issue status options"
+            initial={{ opacity: 0, y: reducedMotion ? 0 : -4, scale: reducedMotion ? 1 : 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: reducedMotion ? 0 : -3, scale: reducedMotion ? 1 : 0.97 }}
+            transition={{ duration: reducedMotion ? 0 : 0.14, ease: SILKY_EASE }}
+            style={{ transformOrigin: "top right" }}
+            className="rudder-popover absolute right-0 top-full z-50 mt-1.5 min-w-[172px] rounded-xl border p-1.5 text-xs"
+          >
+            {BOARD_STATUSES.map((status, index) => {
+              const selected = status === value;
+              return (
+                <button
+                  key={status}
+                  ref={(node) => { optionRefs.current[index] = node; }}
+                  type="button"
+                  role="option"
+                  tabIndex={index === focusedIndex ? 0 : -1}
+                  aria-selected={selected}
+                  onFocus={() => setFocusedIndex(index)}
+                  onClick={() => {
+                    onChange(status);
+                    setOpen(false);
+                    trigger.current?.focus();
+                  }}
+                  className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors ${selected ? "bg-[var(--rb-control-active)] text-[color:var(--rb-ink)]" : "text-[color:var(--rb-ink-secondary)] hover:bg-[var(--rb-control-hover)] hover:text-[color:var(--rb-ink)]"}`}
+                >
+                  <StatusIcon status={status} />
+                  <span className="flex-1">{STATUS_META[status].label}</span>
+                  {selected ? <Check className="h-3 w-3 text-[color:var(--rb-ink)]" /> : null}
+                </button>
+              );
+            })}
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
     </div>
   );
 }
@@ -310,10 +727,42 @@ function ToolbarPopover({ label, icon, children, triggerRef }: { label: string; 
     document.addEventListener("pointerdown", dismiss);
     return () => document.removeEventListener("pointerdown", dismiss);
   }, [open]);
-  return <div ref={root} className="relative" onBlur={(event) => { if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget as Node)) setOpen(false); }} onKeyDown={(event) => { if (event.key === "Escape" && open) { event.preventDefault(); event.stopPropagation(); setOpen(false); trigger.current?.focus(); } }}>
-    <button ref={(node) => { trigger.current = node; if (triggerRef) triggerRef.current = node; }} type="button" aria-label={label === "Sort" ? "Sort issues" : label === "Filter" ? "Filter issues by status" : "Display fields"} aria-expanded={open} aria-controls={id} onClick={() => setOpen((value) => !value)} className={`flex items-center gap-1.5 rounded-md px-2 py-1.5 transition-colors hover:bg-[var(--mova-ai-hover,#f1f1f1)] ${open ? "bg-[var(--mova-ai-hover-strong,#e9e9e9)] text-[color:var(--mova-ai-ink,#202020)]" : ""}`}>{icon}{label}<ChevronDown className="h-3 w-3" /></button>
-    <AnimatePresence initial={false}>{open ? <motion.div key="panel" ref={panel} id={id} role="group" aria-label={`${label} options`} initial={{ opacity: 0, y: reducedMotion ? 0 : -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: reducedMotion ? 0 : -3 }} transition={{ duration: reducedMotion ? 0 : 0.16, ease: [0.22, 1, 0.36, 1] }} className="absolute right-0 z-30 mt-2 w-48 space-y-1 rounded-lg border border-[var(--mova-ai-border,#dedede)] bg-[var(--mova-ai-surface,#fff)] p-2 text-xs shadow-xl">{children}</motion.div> : null}</AnimatePresence>
-  </div>;
+  return (
+    <div ref={root} className="relative" onBlur={(event) => { if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget as Node)) setOpen(false); }} onKeyDown={(event) => { if (event.key === "Escape" && open) { event.preventDefault(); event.stopPropagation(); setOpen(false); trigger.current?.focus(); } }}>
+      <button
+        ref={(node) => { trigger.current = node; if (triggerRef) triggerRef.current = node; }}
+        type="button"
+        aria-label={label === "Sort" ? "Sort issues" : label === "Filter" ? "Filter issues by status" : "Display fields"}
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen((value) => !value)}
+        className={`flex items-center gap-1.5 rounded-lg px-2 py-1.5 transition-colors hover:bg-[var(--rb-control-hover)] hover:text-[color:var(--rb-ink)] ${open ? "bg-[var(--rb-control-active)] text-[color:var(--rb-ink)]" : ""}`}
+      >
+        {icon}
+        <span>{label}</span>
+        <ChevronDown className={`h-3 w-3 transition-transform duration-150 ${open ? "rotate-180" : ""}`} />
+      </button>
+      <AnimatePresence initial={false}>
+        {open ? (
+          <motion.div
+            key="panel"
+            ref={panel}
+            id={id}
+            role="group"
+            aria-label={`${label} options`}
+            initial={{ opacity: 0, y: reducedMotion ? 0 : -5, scale: reducedMotion ? 1 : 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: reducedMotion ? 0 : -4, scale: reducedMotion ? 1 : 0.97 }}
+            transition={{ duration: reducedMotion ? 0 : 0.14, ease: SILKY_EASE }}
+            style={{ transformOrigin: "top right" }}
+            className="rudder-popover absolute right-0 top-full z-50 mt-2 min-w-[196px] max-w-[calc(100vw-2rem)] rounded-xl border p-1.5 text-xs"
+          >
+            {children}
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+    </div>
+  );
 }
 
 function resolveTargetStatus(overId: string, issues: BoardIssue[]): BoardStatus | null {
@@ -321,10 +770,56 @@ function resolveTargetStatus(overId: string, issues: BoardIssue[]): BoardStatus 
   return issues.find((issue) => issue.id === overId)?.status ?? null;
 }
 
+function issuesSignature(list: readonly BoardIssue[]): string {
+  return BOARD_STATUSES
+    .flatMap((status) => list.filter((issue) => issue.status === status))
+    .map((issue) => `${issue.id}:${issue.status}`)
+    .join("|");
+}
+
+function DragOverlayCard({
+  issue,
+  tilt,
+  width,
+  reduceMotion,
+}: {
+  issue: BoardIssue;
+  tilt: ReturnType<typeof useSpring>;
+  width: number;
+  reduceMotion: boolean;
+}) {
+  const meta = STATUS_META[issue.status];
+  return (
+    <motion.article
+      initial={reduceMotion ? false : { scale: 1, y: 0 }}
+      animate={reduceMotion ? { scale: 1, y: 0 } : { scale: 1.024, y: -2 }}
+      transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 28, mass: 0.55 }}
+      style={{
+        width: `${width}px`,
+        ...(reduceMotion ? {} : { rotate: tilt }),
+        "--rb-s-color": meta.color,
+        "--rb-s-glow": meta.glow,
+      } as CSSProperties}
+      className="rudder-card-overlay overflow-hidden rounded-[10px] border p-2.5"
+      data-status={issue.status}
+    >
+      <IssueCardBody issue={issue} />
+    </motion.article>
+  );
+}
+
 export function RudderIssueBoard({ theme = "dark", className = "", initialIssues = DEFAULT_ISSUES, onIssuesChange }: RudderIssueBoardProps) {
   const rootRef = useRef<HTMLElement>(null);
+  const [boardScrollEl, setBoardScrollEl] = useState<HTMLDivElement | null>(null);
   const sortGroupId = useId();
+  const viewPillId = useId();
   const keyboardTargetRef = useRef<BoardStatus | null>(null);
+  const dragOriginRef = useRef<{ rawIssues: BoardIssue[]; orderedIssues: BoardIssue[]; sort: string; visibleStatuses: BoardStatus[] } | null>(null);
+  const lastCrossMoveRef = useRef<{ key: string; time: number }>({ key: "", time: 0 });
+  const lastPointerRef = useRef<{ x: number; time: number }>({ x: 0, time: 0 });
+  const tiltResetTimerRef = useRef<number | null>(null);
+  const dropSettleTimerRef = useRef<number | null>(null);
+
   const [issues, setIssues] = useState<BoardIssue[]>(() => [...initialIssues]);
   const [statusFilter, setStatusFilter] = useState("all");
   const [sort, setSort] = useState("Manual");
@@ -332,11 +827,24 @@ export function RudderIssueBoard({ theme = "dark", className = "", initialIssues
   const [view, setView] = useState<"board" | "list">("board");
   const [display, setDisplay] = useState<DisplayField[]>(DISPLAY_FIELDS.filter((field) => field !== "Updated"));
   const [creating, setCreating] = useState<BoardStatus | null>(null);
+  const [createAnimating, setCreateAnimating] = useState(false);
   const [draft, setDraft] = useState("");
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [activeCardWidth, setActiveCardWidth] = useState<number>(216);
+  const [overStatus, setOverStatus] = useState<BoardStatus | null>(null);
+  const [justDroppedId, setJustDroppedId] = useState<string | null>(null);
+  const [scrollEdges, setScrollEdges] = useState<{ left: boolean; right: boolean }>({ left: false, right: false });
+  const [announcement, setAnnouncement] = useState("Issue board ready. Pick up a card to move it between status columns.");
+  const [reduceMotion, setReduceMotion] = useState(false);
+
   const createInputRef = useRef<HTMLInputElement>(null);
   const createTriggerRef = useRef<HTMLElement | null>(null);
   const listCreateRef = useRef<HTMLButtonElement>(null);
   const statusFilterRef = useRef<HTMLButtonElement>(null);
+
+  const rawTilt = useMotionValue(0);
+  const springTilt = useSpring(rawTilt, { stiffness: 320, damping: 24, mass: 0.45 });
+
   const createOpen = creating !== null;
   const restoreCreateFocus = () => requestAnimationFrame(() => {
     const original = createTriggerRef.current;
@@ -345,6 +853,14 @@ export function RudderIssueBoard({ theme = "dark", className = "", initialIssues
   const openCreate = (status: BoardStatus, trigger: HTMLElement) => { createTriggerRef.current = trigger; setCreating(status); setDraft(""); };
   const closeCreate = () => { setCreating(null); restoreCreateFocus(); };
   useEffect(() => { if (createOpen) createInputRef.current?.focus(); }, [createOpen]);
+
+  useEffect(() => {
+    return () => {
+      if (tiltResetTimerRef.current !== null) window.clearTimeout(tiltResetTimerRef.current);
+      if (dropSettleTimerRef.current !== null) window.clearTimeout(dropSettleTimerRef.current);
+    };
+  }, []);
+
   const orderedIssues = useMemo(() => {
     const matches = issues;
     if (sort === "Manual") return matches;
@@ -356,11 +872,10 @@ export function RudderIssueBoard({ theme = "dark", className = "", initialIssues
       return descending ? -delta : delta;
     });
   }, [issues, sort, descending]);
+
   const filtered = useMemo(() => orderedIssues.filter((issue) => statusFilter === "all" || issue.status === statusFilter), [orderedIssues, statusFilter]);
-  const [activeId, setActiveId] = useState<string | null>(null);
-  const [overStatus, setOverStatus] = useState<BoardStatus | null>(null);
-  const [announcement, setAnnouncement] = useState("Issue board ready. Pick up a card to move it between status columns.");
-  const [reduceMotion, setReduceMotion] = useState(false);
+  const hasAnyReviewer = useMemo(() => filtered.some((issue) => Boolean(issue.reviewer)), [filtered]);
+
   const keyboardCoordinates = useMemo(
     () => createBoardKeyboardCoordinates(
       () => keyboardTargetRef.current,
@@ -373,9 +888,16 @@ export function RudderIssueBoard({ theme = "dark", className = "", initialIssues
     useSensor(KeyboardSensor, { coordinateGetter: keyboardCoordinates }),
   );
   const grouped = useMemo(() => Object.fromEntries(BOARD_STATUSES.map((status) => [status, filtered.filter((issue) => issue.status === status)])) as Record<BoardStatus, BoardIssue[]>, [filtered]);
-  const visibleStatuses = BOARD_STATUSES.filter((status) => grouped[status].length > 0);
-  const hiddenStatuses = BOARD_STATUSES.filter((status) => grouped[status].length === 0);
+
+  // Freeze visible columns while a drag is in progress so emptying a lane mid-drag
+  // never shifts the entire board sideways beneath the pointer.
+  const lockedVisible = activeId ? dragOriginRef.current?.visibleStatuses ?? null : null;
+  const visibleStatuses = lockedVisible
+    ? BOARD_STATUSES.filter((status) => lockedVisible.includes(status) || grouped[status].length > 0)
+    : BOARD_STATUSES.filter((status) => grouped[status].length > 0);
+  const hiddenStatuses = BOARD_STATUSES.filter((status) => !visibleStatuses.includes(status));
   const activeIssue = activeId ? issues.find((issue) => issue.id === activeId) ?? null : null;
+  const workingCount = issues.filter((issue) => issue.status === "in_progress").length;
 
   useEffect(() => {
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -384,6 +906,28 @@ export function RudderIssueBoard({ theme = "dark", className = "", initialIssues
     media.addEventListener("change", update);
     return () => media.removeEventListener("change", update);
   }, []);
+
+  useEffect(() => {
+    if (view !== "board" || !boardScrollEl) {
+      setScrollEdges((prev) => (!prev.left && !prev.right ? prev : { left: false, right: false }));
+      return;
+    }
+    const scroller = boardScrollEl;
+    const syncEdges = () => {
+      const left = scroller.scrollLeft > 4;
+      const right = scroller.scrollLeft + scroller.clientWidth < scroller.scrollWidth - 4;
+      setScrollEdges((prev) => (prev.left === left && prev.right === right ? prev : { left, right }));
+    };
+    syncEdges();
+    scroller.addEventListener("scroll", syncEdges, { passive: true });
+    const observer = new ResizeObserver(syncEdges);
+    observer.observe(scroller);
+    if (scroller.firstElementChild) observer.observe(scroller.firstElementChild);
+    return () => {
+      scroller.removeEventListener("scroll", syncEdges);
+      observer.disconnect();
+    };
+  }, [view, boardScrollEl, visibleStatuses.length, hiddenStatuses.length]);
 
   const collisionDetection: CollisionDetection = (args) => {
     if (!args.pointerCoordinates && keyboardTargetRef.current) {
@@ -426,25 +970,116 @@ export function RudderIssueBoard({ theme = "dark", className = "", initialIssues
   };
 
   const clearDrag = (event?: DragCancelEvent) => {
-    keyboardTargetRef.current = null;
+    if (event && dragOriginRef.current) {
+      setIssues(dragOriginRef.current.rawIssues);
+      setSort(dragOriginRef.current.sort);
+      setAnnouncement("Move cancelled.");
+    }
+    if (tiltResetTimerRef.current !== null) {
+      window.clearTimeout(tiltResetTimerRef.current);
+      tiltResetTimerRef.current = null;
+    }
+    rawTilt.set(0);
     setActiveId(null);
     setOverStatus(null);
-    if (event) setAnnouncement("Move cancelled.");
+    keyboardTargetRef.current = null;
+    dragOriginRef.current = null;
   };
 
   const handleDragStart = ({ active }: DragStartEvent) => {
-    const issue = issues.find((candidate) => candidate.id === String(active.id));
-    setActiveId(String(active.id));
-    if (issue) setAnnouncement(`Picked up ${issue.id}. Current status: ${STATUS_META[issue.status].label}.`);
+    const issueId = String(active.id);
+    const issue = orderedIssues.find((item) => item.id === issueId);
+    const currentVisible = BOARD_STATUSES.filter((status) => grouped[status].length > 0);
+    const domWidth = Array.from(rootRef.current?.querySelectorAll<HTMLElement>("[data-issue-id]") ?? [])
+      .find((card) => card.dataset.issueId === issueId)
+      ?.getBoundingClientRect().width;
+    const initialWidth = domWidth || active.rect.current.initial?.width;
+    if (initialWidth && initialWidth > 120) {
+      setActiveCardWidth(Math.round(initialWidth));
+    }
+    dragOriginRef.current = { rawIssues: issues, orderedIssues, sort, visibleStatuses: currentVisible };
+    lastCrossMoveRef.current = { key: "", time: 0 };
+    lastPointerRef.current = { x: 0, time: performance.now() };
+    rawTilt.set(0);
+    setActiveId(issueId);
+    if (issue) {
+      setOverStatus(issue.status);
+      setAnnouncement(`Picked up ${issue.id}. Current status: ${STATUS_META[issue.status].label}.`);
+    }
   };
 
-  const handleDragOver = ({ over }: DragOverEvent) => {
-    setOverStatus(over ? resolveTargetStatus(String(over.id), issues) : null);
+  const handleDragMove = ({ delta }: DragMoveEvent) => {
+    if (reduceMotion) return;
+    const now = performance.now();
+    const dt = Math.max(8, now - lastPointerRef.current.time);
+    const vx = (delta.x - lastPointerRef.current.x) / dt;
+    lastPointerRef.current = { x: delta.x, time: now };
+    const clampedTilt = Math.max(-2.4, Math.min(2.4, vx * 1.9));
+    rawTilt.set(clampedTilt);
+    if (tiltResetTimerRef.current !== null) window.clearTimeout(tiltResetTimerRef.current);
+    tiltResetTimerRef.current = window.setTimeout(() => {
+      rawTilt.set(0);
+      tiltResetTimerRef.current = null;
+    }, 90);
+  };
+
+  const handleDragOver = ({ active, over }: DragOverEvent) => {
+    if (!over) {
+      setOverStatus(null);
+      return;
+    }
+    const activeIssueId = String(active.id);
+    const overId = String(over.id);
+    const overType = over.data.current?.type;
+    const targetStatus = resolveTargetStatus(overId, issues);
+    setOverStatus(targetStatus);
+
+    // Keep hidden columns collapsed until drop so the board width stays stable under the pointer.
+    if (!targetStatus || overType === "hidden-column") return;
+
+    const movingIssue = issues.find((issue) => issue.id === activeIssueId);
+    if (!movingIssue || movingIssue.status === targetStatus) return;
+
+    const moveKey = `${activeIssueId}->${targetStatus}:${overId}`;
+    const now = performance.now();
+    if (lastCrossMoveRef.current.key === moveKey && now - lastCrossMoveRef.current.time < 90) return;
+    lastCrossMoveRef.current = { key: moveKey, time: now };
+
+    const allGrouped = Object.fromEntries(
+      BOARD_STATUSES.map((status) => [status, orderedIssues.filter((issue) => issue.status === status)]),
+    ) as Record<BoardStatus, BoardIssue[]>;
+    const targetLaneSnapshot = allGrouped[targetStatus];
+    const nextByStatus = Object.fromEntries(
+      BOARD_STATUSES.map((status) => [status, allGrouped[status].filter((issue) => issue.id !== activeIssueId)]),
+    ) as Record<BoardStatus, BoardIssue[]>;
+    const targetLane = nextByStatus[targetStatus];
+
+    let insertAt = targetLane.length;
+    if (overType === "issue") {
+      const overIndex = targetLaneSnapshot.findIndex((issue) => issue.id === overId);
+      if (overIndex >= 0) {
+        const activeTranslated = active.rect.current.translated;
+        const isBelowOverMidpoint = Boolean(
+          activeTranslated && (activeTranslated.top + activeTranslated.height / 2) > (over.rect.top + over.rect.height / 2),
+        );
+        insertAt = Math.min(overIndex + (isBelowOverMidpoint ? 1 : 0), targetLane.length);
+      }
+    }
+
+    targetLane.splice(insertAt, 0, { ...movingIssue, status: targetStatus });
+    const nextIssues = BOARD_STATUSES.flatMap((status) => nextByStatus[status]);
+    setSort("Manual");
+    setIssues(nextIssues);
   };
 
   const handleDragEnd = ({ active, over }: DragEndEvent) => {
+    const origin = dragOriginRef.current;
     clearDrag();
     if (!over) {
+      if (origin) {
+        setIssues(origin.rawIssues);
+        setSort(origin.sort);
+      }
       setAnnouncement("Move cancelled.");
       return;
     }
@@ -454,7 +1089,6 @@ export function RudderIssueBoard({ theme = "dark", className = "", initialIssues
     const movingIssue = issues.find((issue) => issue.id === activeIssueId);
     if (!targetStatus || !movingIssue) return;
 
-    const sourceStatus = movingIssue.status;
     const allGrouped = Object.fromEntries(BOARD_STATUSES.map((status) => [status, orderedIssues.filter((issue) => issue.status === status)])) as Record<BoardStatus, BoardIssue[]>;
     const targetLaneBeforeMove = allGrouped[targetStatus];
     const nextByStatus = Object.fromEntries(BOARD_STATUSES.map((status) => [status, allGrouped[status].filter((issue) => issue.id !== activeIssueId)])) as Record<BoardStatus, BoardIssue[]>;
@@ -464,10 +1098,19 @@ export function RudderIssueBoard({ theme = "dark", className = "", initialIssues
     targetLane.splice(insertAt, 0, { ...movingIssue, status: targetStatus });
     const nextIssues = BOARD_STATUSES.flatMap((status) => nextByStatus[status]);
 
-    if (sourceStatus !== targetStatus || nextIssues.map((issue) => issue.id).join("|") !== issues.map((issue) => issue.id).join("|")) {
+    const baselineIssues = origin?.orderedIssues ?? issues;
+    const changed = issuesSignature(nextIssues) !== issuesSignature(baselineIssues);
+
+    if (changed) {
       setSort("Manual");
       setIssues(nextIssues);
       onIssuesChange?.(nextIssues);
+      setJustDroppedId(activeIssueId);
+      if (dropSettleTimerRef.current !== null) window.clearTimeout(dropSettleTimerRef.current);
+      dropSettleTimerRef.current = window.setTimeout(() => {
+        setJustDroppedId(null);
+        dropSettleTimerRef.current = null;
+      }, 440);
       setAnnouncement(`${movingIssue.id} moved to ${STATUS_META[targetStatus].label}.`);
       requestAnimationFrame(() => requestAnimationFrame(() => {
         const movedCard = Array.from(rootRef.current?.querySelectorAll<HTMLElement>("[data-issue-id]") ?? [])
@@ -475,84 +1118,756 @@ export function RudderIssueBoard({ theme = "dark", className = "", initialIssues
         (movedCard ?? statusFilterRef.current)?.focus({ preventScroll: true });
       }));
     } else {
+      if (origin) {
+        setIssues(origin.rawIssues);
+        setSort(origin.sort);
+      }
       setAnnouncement(`${movingIssue.id} stayed in ${STATUS_META[targetStatus].label}.`);
     }
   };
 
   return (
-    <section ref={rootRef} data-theme={theme} className={`mova-ai-theme rudder-board w-full min-w-0 min-h-[620px] bg-[var(--mova-ai-canvas,#202020)] text-[color:var(--mova-ai-ink,#eeeeee)] ${className}`} aria-label="Rudder issue board">
+    <section
+      ref={rootRef}
+      data-theme={theme}
+      data-dragging-board={activeId ? "true" : "false"}
+      className={`mova-ai-theme rudder-board flex w-full min-w-0 flex-col rounded-xl border border-[var(--rb-divider)] bg-[var(--rb-shell)] text-[color:var(--rb-ink)] ${className}`}
+      aria-label="Rudder issue board"
+    >
       <style>{AI_THEME_STYLES}{`
-        .rudder-board :is(button,input,select,summary):focus-visible { outline: 2px solid var(--mova-ai-accent,#c2c2c2); outline-offset: 2px; }
-        .rudder-board { container-type: inline-size; }
-        .rudder-board .motion-kanban-lane[data-status] { position: relative; overflow: hidden; }
-        .rudder-board .motion-kanban-lane[data-status] { background: color-mix(in srgb, var(--lane-tint) 30%, var(--mova-ai-canvas,#202020)); border-color: color-mix(in srgb, var(--lane-status) 38%, var(--mova-ai-border,#3b3b3b)); }
-        .rudder-board .motion-kanban-lane[data-status][data-over="true"] { background: color-mix(in srgb, var(--lane-tint) 48%, var(--mova-ai-hover,#2d2d2d)); border-color: color-mix(in srgb, var(--lane-status) 68%, var(--mova-ai-border-strong,#505050)); }
-        .rudder-board .motion-kanban-lane[data-status]::after { content: ""; position: absolute; inset-inline: 7px; bottom: 0; height: 2px; border-radius: 999px; background: var(--lane-status); opacity: .82; pointer-events: none; }
-        .rudder-board .motion-kanban-lane[data-status][data-over="true"]::after { opacity: 1; height: 3px; }
-        .rudder-list-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 40%); align-items: start; gap: 16px; }
-        .rudder-list-meta { justify-content: flex-end; padding-top: 2px; }
-        @container (max-width: 640px) {
-          .rudder-list-row { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-          .rudder-list-meta { justify-content: flex-start; padding-left: 26px; }
+        .rudder-board {
+          container-type: inline-size;
+          --rb-shell: #131317;
+          --rb-toolbar: #17171c;
+          --rb-lane-base: #1a1a21;
+          --rb-lane-border: rgba(255, 255, 255, 0.08);
+          --rb-card: #22222b;
+          --rb-card-hover: #282833;
+          --rb-card-border: rgba(255, 255, 255, 0.095);
+          --rb-card-border-hover: rgba(255, 255, 255, 0.2);
+          --rb-card-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+          --rb-card-shadow: 0 1px 2px rgba(0, 0, 0, 0.36);
+          --rb-card-shadow-hover: 0 10px 24px -14px rgba(0, 0, 0, 0.72);
+          --rb-ink: #f3f4f8;
+          --rb-ink-secondary: #bcc0ce;
+          --rb-ink-muted: #8b90a3;
+          --rb-divider: rgba(255, 255, 255, 0.085);
+          --rb-control: #1f1f27;
+          --rb-control-hover: #2a2a36;
+          --rb-control-active: #343444;
+          --rb-control-border-strong: rgba(255, 255, 255, 0.36);
+          --rb-popover: #262633;
+          --rb-popover-border: rgba(255, 255, 255, 0.16);
+          --rb-popover-shadow: 0 20px 44px -10px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.05);
+          --rb-hidden-row: #1d1d25;
+          --rb-status-check-ink: #0f172a;
+          --rb-status-backlog: #fb923c;
+          --rb-status-backlog-glow: #f97316;
+          --rb-status-todo: #38bdf8;
+          --rb-status-todo-glow: #0ea5e9;
+          --rb-status-in-progress: #fbbf24;
+          --rb-status-in-progress-glow: #f59e0b;
+          --rb-status-in-review: #a78bfa;
+          --rb-status-in-review-glow: #8b5cf6;
+          --rb-status-blocked: #fb7185;
+          --rb-status-blocked-glow: #f43f5e;
+          --rb-status-done: #34d399;
+          --rb-status-done-glow: #10b981;
+          --rb-status-cancelled: #9499ab;
+          --rb-status-cancelled-glow: #71717a;
+          --rb-priority-critical: #fb7185;
+          --rb-priority-high: #fb923c;
+          --rb-priority-medium: #38bdf8;
+          --rb-priority-low: #8b90a3;
+          --rb-label-feature: #a78bfa;
+          --rb-label-bug: #fb7185;
+          --rb-label-spec: #38bdf8;
+          --rb-label-other: #34d399;
+          --rb-avatar-sky: #38bdf8;
+          --rb-avatar-emerald: #34d399;
+          --rb-avatar-violet: #a78bfa;
+          --rb-avatar-rose: #fb7185;
+          --rb-avatar-amber: #fbbf24;
+          --rb-avatar-teal: #2dd4bf;
+          --rb-scroll-thumb: rgba(255, 255, 255, 0.16);
+          --rb-scroll-thumb-hover: rgba(255, 255, 255, 0.28);
+        }
+        .rudder-board[data-theme="light"] {
+          --rb-shell: #f6f8fb;
+          --rb-toolbar: #ffffff;
+          --rb-lane-base: #eceff5;
+          --rb-lane-border: rgba(15, 23, 42, 0.1);
+          --rb-card: #ffffff;
+          --rb-card-hover: #ffffff;
+          --rb-card-border: rgba(15, 23, 42, 0.11);
+          --rb-card-border-hover: rgba(15, 23, 42, 0.22);
+          --rb-card-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.96);
+          --rb-card-shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 1px 1px rgba(15, 23, 42, 0.03);
+          --rb-card-shadow-hover: 0 10px 24px -14px rgba(15, 23, 42, 0.2), 0 2px 6px -2px rgba(15, 23, 42, 0.07);
+          --rb-ink: #0f172a;
+          --rb-ink-secondary: #3b4254;
+          --rb-ink-muted: #525b6e;
+          --rb-divider: rgba(15, 23, 42, 0.1);
+          --rb-control: #ffffff;
+          --rb-control-hover: #edf1f7;
+          --rb-control-active: #e2e8f2;
+          --rb-control-border-strong: rgba(15, 23, 42, 0.36);
+          --rb-popover: #ffffff;
+          --rb-popover-border: rgba(15, 23, 42, 0.15);
+          --rb-popover-shadow: 0 18px 38px -10px rgba(15, 23, 42, 0.22), 0 4px 12px -4px rgba(15, 23, 42, 0.08);
+          --rb-hidden-row: #ffffff;
+          --rb-status-check-ink: #ffffff;
+          --rb-status-backlog: #ea580c;
+          --rb-status-backlog-glow: #f97316;
+          --rb-status-todo: #0284c7;
+          --rb-status-todo-glow: #0ea5e9;
+          --rb-status-in-progress: #d97706;
+          --rb-status-in-progress-glow: #f59e0b;
+          --rb-status-in-review: #7c3aed;
+          --rb-status-in-review-glow: #8b5cf6;
+          --rb-status-blocked: #e11d48;
+          --rb-status-blocked-glow: #f43f5e;
+          --rb-status-done: #059669;
+          --rb-status-done-glow: #10b981;
+          --rb-status-cancelled: #525b6e;
+          --rb-status-cancelled-glow: #64748b;
+          --rb-priority-critical: #e11d48;
+          --rb-priority-high: #ea580c;
+          --rb-priority-medium: #0284c7;
+          --rb-priority-low: #525b6e;
+          --rb-label-feature: #6d28d9;
+          --rb-label-bug: #be123c;
+          --rb-label-spec: #0369a1;
+          --rb-label-other: #047857;
+          --rb-avatar-sky: #0284c7;
+          --rb-avatar-emerald: #059669;
+          --rb-avatar-violet: #7c3aed;
+          --rb-avatar-rose: #e11d48;
+          --rb-avatar-amber: #d97706;
+          --rb-avatar-teal: #0d9488;
+          --rb-scroll-thumb: rgba(15, 23, 42, 0.16);
+          --rb-scroll-thumb-hover: rgba(15, 23, 42, 0.28);
+        }
+        .rudder-board :is(button,input,select,summary):focus-visible { outline: 2px solid color-mix(in srgb, var(--rb-status-todo) 75%, var(--rb-ink)); outline-offset: 2px; }
+        .rudder-board .rudder-popover {
+          background: var(--rb-popover);
+          border-color: var(--rb-popover-border);
+          box-shadow: var(--rb-popover-shadow);
+        }
+        .rudder-board .rudder-count-pill {
+          background: color-mix(in srgb, var(--rb-s-color) 14%, var(--rb-control));
+          color: color-mix(in srgb, var(--rb-s-color) 64%, var(--rb-ink));
+        }
+        .rudder-board .rudder-col {
+          flex: 1 1 196px;
+          min-width: 196px;
+          max-width: 300px;
+        }
+        .rudder-board .rudder-hidden-rail {
+          flex: 0 0 184px;
+          width: 184px;
+          min-width: 184px;
+        }
+        .rudder-board .motion-kanban-lane[data-status]:not(.rudder-hidden-row) {
+          position: relative;
+          background:
+            radial-gradient(120% 38% at 50% 0%, color-mix(in srgb, var(--rb-s-glow) 13%, transparent) 0%, transparent 100%),
+            color-mix(in srgb, var(--rb-s-glow) 4%, var(--rb-lane-base));
+          border-color: transparent;
+        }
+        .rudder-board .motion-kanban-lane[data-status="backlog"]:not(.rudder-hidden-row),
+        .rudder-board .motion-kanban-lane[data-status="cancelled"]:not(.rudder-hidden-row) {
+          background:
+            radial-gradient(115% 34% at 50% 0%, color-mix(in srgb, var(--rb-s-glow) 7%, transparent) 0%, transparent 100%),
+            var(--rb-lane-base);
+        }
+        .rudder-board[data-theme="light"] .motion-kanban-lane[data-status]:not(.rudder-hidden-row) {
+          background:
+            radial-gradient(125% 42% at 50% 0%, color-mix(in srgb, var(--rb-s-glow) 11%, transparent) 0%, transparent 100%),
+            color-mix(in srgb, var(--rb-s-glow) 5.5%, var(--rb-lane-base));
+        }
+        .rudder-board .motion-kanban-lane[data-status]:not(.rudder-hidden-row)[data-over="true"] {
+          background:
+            radial-gradient(125% 48% at 50% 0%, color-mix(in srgb, var(--rb-s-glow) 18%, transparent) 0%, transparent 100%),
+            color-mix(in srgb, var(--rb-s-glow) 7%, var(--rb-lane-base));
+          border-color: color-mix(in srgb, var(--rb-s-color) 62%, transparent);
+          box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rb-s-color) 20%, transparent);
+        }
+        .rudder-board .rudder-hidden-row[data-status] {
+          background:
+            radial-gradient(62% 150% at 0% 50%, color-mix(in srgb, var(--rb-s-glow) 10%, transparent) 0%, transparent 74%),
+            var(--rb-hidden-row);
+          border-color: color-mix(in srgb, var(--rb-s-color) 16%, var(--rb-card-border));
+          box-shadow: var(--rb-card-shadow);
+        }
+        .rudder-board .rudder-hidden-row[data-status="cancelled"] {
+          background: var(--rb-hidden-row);
+          border-color: var(--rb-card-border);
+        }
+        .rudder-board .rudder-hidden-row[data-status]:hover {
+          border-color: color-mix(in srgb, var(--rb-s-color) 40%, var(--rb-card-border-hover));
+          transform: translateY(-1px);
+        }
+        .rudder-board .rudder-hidden-row[data-status][data-over="true"] {
+          background:
+            radial-gradient(85% 160% at 0% 50%, color-mix(in srgb, var(--rb-s-glow) 20%, transparent) 0%, transparent 80%),
+            color-mix(in srgb, var(--rb-s-glow) 9%, var(--rb-hidden-row));
+          border-color: color-mix(in srgb, var(--rb-s-color) 68%, transparent);
+          box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rb-s-color) 24%, transparent);
+          transform: scale(1.015);
+        }
+        .rudder-board .rudder-card {
+          background: var(--rb-card);
+          border-color: var(--rb-card-border);
+          box-shadow: var(--rb-card-highlight), var(--rb-card-shadow);
+          transition:
+            background-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+            border-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+            box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
+            transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .rudder-board:not([data-dragging-board="true"]) .rudder-card:hover {
+          background: var(--rb-card-hover);
+          border-color: color-mix(in srgb, var(--rb-s-color, #94a3b8) 32%, var(--rb-card-border-hover));
+          box-shadow: var(--rb-card-highlight), var(--rb-card-shadow-hover);
+          transform: translateY(-1.5px);
+        }
+        .rudder-board:not([data-dragging-board="true"]) .rudder-card:active {
+          transform: scale(0.992);
+        }
+        .rudder-board .rudder-card:focus-visible {
+          border-color: color-mix(in srgb, var(--rb-s-color, #38bdf8) 70%, var(--rb-card-border-hover));
+          box-shadow: 0 0 0 2px color-mix(in srgb, var(--rb-s-color, #38bdf8) 28%, transparent);
+        }
+        .rudder-board .rudder-card-slot {
+          background: color-mix(in srgb, var(--rb-s-glow, #38bdf8) 11%, transparent);
+          border-style: dashed;
+          border-width: 1.5px;
+          border-color: color-mix(in srgb, var(--rb-s-color, #38bdf8) 68%, transparent);
+          box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rb-s-color, #38bdf8) 14%, transparent);
+        }
+        .rudder-board .rudder-card-overlay {
+          background: var(--rb-card-hover);
+          border-color: color-mix(in srgb, var(--rb-s-color, #94a3b8) 54%, var(--rb-card-border-hover));
+          box-shadow:
+            var(--rb-card-highlight),
+            0 0 0 1px color-mix(in srgb, var(--rb-s-color, #94a3b8) 20%, transparent),
+            0 22px 44px -12px rgba(0, 0, 0, 0.58),
+            0 8px 18px -6px rgba(0, 0, 0, 0.34);
+        }
+        .rudder-board[data-theme="light"] .rudder-card-overlay {
+          box-shadow:
+            var(--rb-card-highlight),
+            0 0 0 1px color-mix(in srgb, var(--rb-s-color, #94a3b8) 24%, transparent),
+            0 22px 42px -14px rgba(15, 23, 42, 0.24),
+            0 6px 16px -4px rgba(15, 23, 42, 0.12);
+        }
+        @keyframes rudder-card-settle {
+          0% {
+            transform: scale(1.016);
+            box-shadow:
+              0 0 0 1.5px color-mix(in srgb, var(--rb-s-color, #38bdf8) 65%, transparent),
+              0 8px 20px -12px color-mix(in srgb, var(--rb-s-glow, #38bdf8) 42%, transparent);
+          }
+          55% {
+            transform: scale(0.996);
+          }
+          100% {
+            transform: scale(1);
+            box-shadow: var(--rb-card-highlight), var(--rb-card-shadow);
+          }
+        }
+        .rudder-board .motion-kanban-card[data-just-dropped="true"] {
+          animation: rudder-card-settle 400ms cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        .rudder-board .rudder-avatar {
+          background: color-mix(in srgb, var(--rb-av) 18%, var(--rb-control));
+          color: color-mix(in srgb, var(--rb-av) 74%, var(--rb-ink));
+          box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rb-av) 30%, transparent);
+        }
+        .rudder-board .rudder-label-pill {
+          background: color-mix(in srgb, var(--rb-lb) 11%, var(--rb-control));
+          border: 1px solid color-mix(in srgb, var(--rb-lb) 26%, var(--rb-card-border));
+          color: color-mix(in srgb, var(--rb-lb) 52%, var(--rb-ink));
+        }
+        .rudder-board .rudder-scroll-x,
+        .rudder-board .rudder-scroll-y {
+          scrollbar-width: thin;
+          scrollbar-color: var(--rb-scroll-thumb) transparent;
+        }
+        .rudder-board .rudder-scroll-x::-webkit-scrollbar,
+        .rudder-board .rudder-scroll-y::-webkit-scrollbar {
+          width: 6px;
+          height: 5px;
+        }
+        .rudder-board .rudder-scroll-x::-webkit-scrollbar-track,
+        .rudder-board .rudder-scroll-y::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        .rudder-board .rudder-scroll-x::-webkit-scrollbar-thumb,
+        .rudder-board .rudder-scroll-y::-webkit-scrollbar-thumb {
+          background: var(--rb-scroll-thumb);
+          border-radius: 999px;
+        }
+        .rudder-board .rudder-scroll-x::-webkit-scrollbar-thumb:hover,
+        .rudder-board .rudder-scroll-y::-webkit-scrollbar-thumb:hover {
+          background: var(--rb-scroll-thumb-hover);
+        }
+        .rudder-toolbar {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+          flex-wrap: wrap;
+        }
+        .rudder-toolbar-primary {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          min-width: 0;
+        }
+        .rudder-toolbar-actions {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          flex-wrap: wrap;
+          margin-left: auto;
+        }
+        .rudder-list-row {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) auto;
+          align-items: center;
+          gap: 16px;
+        }
+        .rudder-list-meta {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          min-width: 0;
+        }
+        .rudder-list-col {
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+          min-width: 0;
+          flex-shrink: 0;
+        }
+        .rudder-list-col-priority { width: 20px; justify-content: center; }
+        .rudder-list-col-label { width: 78px; }
+        .rudder-list-col-assignee { width: 82px; }
+        .rudder-list-col-reviewer { width: 74px; }
+        .rudder-list-col-project { width: 76px; }
+        .rudder-list-col-date { min-width: 56px; justify-content: flex-end; }
+        .rudder-list-col-updated { min-width: 84px; justify-content: flex-end; }
+        @container (max-width: 899px) {
+          .rudder-list-row {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 8px;
+          }
+          .rudder-list-meta {
+            flex-wrap: wrap;
+            gap: 8px 12px;
+            padding-left: 26px;
+          }
+          .rudder-list-col {
+            width: auto !important;
+            justify-content: flex-start;
+          }
+          .rudder-list-spacer {
+            display: none;
+          }
+        }
+        @container (max-width: 639px) {
+          .rudder-board .rudder-col {
+            flex: 0 0 264px;
+            width: 264px;
+            min-width: 264px;
+            max-width: 264px;
+          }
+          .rudder-board .rudder-hidden-rail {
+            flex: 0 0 212px;
+            width: 212px;
+            min-width: 212px;
+          }
+          .rudder-toolbar {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 8px;
+          }
+          .rudder-toolbar-primary {
+            justify-content: space-between;
+            width: 100%;
+          }
+          .rudder-toolbar-actions {
+            width: 100%;
+            margin-left: 0;
+            justify-content: flex-start;
+            gap: 4px;
+          }
+          .rudder-toolbar-new-btn {
+            margin-left: auto;
+          }
+          .rudder-board .rudder-scroll-x {
+            scrollbar-width: none;
+          }
+          .rudder-board .rudder-scroll-x::-webkit-scrollbar {
+            display: none;
+          }
         }
         @media (prefers-reduced-motion: reduce) {
           .motion-kanban-card,
-          .motion-kanban-lane {
+          .motion-kanban-lane,
+          .rudder-card,
+          .rudder-hidden-row {
             animation: none !important;
             transition: none !important;
           }
         }
       `}</style>
       <p className="sr-only" aria-live="assertive">{announcement}</p>
-      <div className="flex flex-wrap items-center gap-2 border-b border-[var(--mova-ai-border,#dedede)] px-4 py-3 text-xs text-[color:var(--mova-ai-ink-secondary,#666)]">
-        <h2 className="mr-auto text-xs font-medium uppercase tracking-[0.16em] text-[color:var(--mova-ai-ink-secondary,#666)]">Issues</h2>
-        <div className="flex flex-wrap items-center justify-end gap-1">
-        <button type="button" aria-label="Show working issues" aria-pressed={statusFilter === "in_progress"} onClick={() => setStatusFilter((value) => value === "in_progress" ? "all" : "in_progress")} className={`mr-1 rounded-md border border-[var(--mova-ai-border,#dedede)] px-2.5 py-1.5 tabular-nums transition-colors hover:bg-[var(--mova-ai-hover,#f1f1f1)] ${statusFilter === "in_progress" ? "bg-[var(--mova-ai-hover-strong,#e9e9e9)] text-[color:var(--mova-ai-ink,#202020)]" : ""}`}>{issues.filter((issue) => issue.status === "in_progress").length} working</button>
-        <div className="mr-1 flex rounded-md border border-[var(--mova-ai-border,#dedede)] p-0.5"><button type="button" aria-label="List view" aria-pressed={view === "list"} onClick={() => setView("list")} className={`rounded p-1 transition-colors ${view === "list" ? "bg-[var(--mova-ai-hover-strong,#e9e9e9)] text-[color:var(--mova-ai-ink,#202020)]" : ""}`}><List className="h-3.5 w-3.5" /></button><button type="button" aria-label="Board view" aria-pressed={view === "board"} onClick={() => setView("board")} className={`rounded p-1 transition-colors ${view === "board" ? "bg-[var(--mova-ai-hover-strong,#e9e9e9)] text-[color:var(--mova-ai-ink,#202020)]" : ""}`}><Columns3 className="h-3.5 w-3.5" /></button></div>
-        <ToolbarPopover label="Filter" triggerRef={statusFilterRef} icon={<Filter className="h-3 w-3" />}>
-          <div role="radiogroup" aria-label="Issue status">{["all", ...BOARD_STATUSES].map((status) => <label key={status} className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 hover:bg-[var(--mova-ai-hover,#f1f1f1)]"><input type="radio" className="accent-[var(--mova-ai-accent,#454545)]" name={`${sortGroupId}-status`} checked={statusFilter === status} onChange={() => setStatusFilter(status)} />{status === "all" ? "All statuses" : STATUS_META[status as BoardStatus].label}</label>)}</div>
-        </ToolbarPopover>
-        <ToolbarPopover label="Sort" icon={<ArrowUpDown className="h-3 w-3" />}>
-          <div role="radiogroup" aria-label="Sort field">{["Manual", "Status", "Priority", "Title", "Created", "Updated"].map((value) => <label key={value} className={`flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 hover:bg-[var(--mova-ai-hover,#f1f1f1)] ${sort === value ? "bg-[var(--mova-ai-hover,#f1f1f1)] text-[color:var(--mova-ai-ink,#202020)]" : ""}`}><input className="accent-[var(--mova-ai-accent,#454545)]" type="radio" name={sortGroupId} checked={sort === value} onChange={() => setSort(value)} />{value}{sort === value ? <Check className="ml-auto h-3 w-3" /> : null}</label>)}</div>
-          <button type="button" disabled={sort === "Manual"} onClick={() => setDescending((value) => !value)} aria-label="Toggle sort direction" className="flex w-full items-center gap-2 border-t border-[var(--mova-ai-border,#dedede)] px-2 py-2 text-left disabled:opacity-40"><ArrowUpDown className="h-3 w-3" />{descending ? "Descending" : "Ascending"}</button>
-        </ToolbarPopover>
-        <ToolbarPopover label="Display" icon={<SlidersHorizontal className="h-3 w-3" />}>{DISPLAY_FIELDS.map((field) => <label key={field} className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 hover:bg-[var(--mova-ai-hover,#f1f1f1)]"><input className="accent-[var(--mova-ai-accent,#454545)]" type="checkbox" checked={display.includes(field)} onChange={() => setDisplay((fields) => fields.includes(field) ? fields.filter((value) => value !== field) : [...fields, field])} />{field}</label>)}</ToolbarPopover>
-        </div>
-      </div>
-      {creating ? <form onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); closeCreate(); } }} className="flex flex-wrap items-center gap-2 border-b border-[var(--mova-ai-border,#dedede)] bg-[var(--mova-ai-hover,#f1f1f1)] p-3" onSubmit={(event) => { event.preventDefault(); if (!draft.trim()) return; let sequence = issues.length + 1; while (issues.some((issue) => issue.id === `ISS-${sequence}`)) sequence++; const next = [...issues, { id: `ISS-${sequence}`, title: draft.trim(), status: creating, priority: "medium" as const, assignee: "Unassigned", project: "No project", labels: [], created: new Date().toISOString().slice(0, 10) }]; setIssues(next); onIssuesChange?.(next); setStatusFilter("all"); closeCreate(); setAnnouncement("Issue created."); }}><input ref={createInputRef} required aria-label="New issue title" placeholder="Issue title" value={draft} onChange={(event) => setDraft(event.target.value)} className="min-w-0 flex-1 rounded border border-[var(--mova-ai-border,#dedede)] bg-[var(--mova-ai-field,#f6f6f6)] px-2 py-1.5 text-sm" /><select aria-label="New issue status" value={creating} onChange={(event) => setCreating(event.target.value as BoardStatus)} className="rounded bg-[var(--mova-ai-canvas,#f4f4f4)] p-1 text-xs">{BOARD_STATUSES.map((status) => <option key={status} value={status}>{STATUS_META[status].label}</option>)}</select><button type="submit" className="rounded bg-[var(--mova-ai-accent,#454545)] px-3 py-1.5 text-xs text-[color:var(--mova-ai-accent-foreground,#fff)]">Create</button><button type="button" onClick={closeCreate} className="px-2 text-xs">Cancel</button></form> : null}
-      <DisplayContext.Provider value={display}>
-      <AnimatePresence mode="wait" initial={false}>
-      <motion.div key={view} initial={{ opacity: 0, y: reduceMotion ? 0 : 5 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: reduceMotion ? 0 : -3 }} transition={{ duration: reduceMotion ? 0 : 0.15, ease: [0.22, 1, 0.36, 1] }}>
-      {view === "list" ? <div className="max-h-[580px] overflow-y-auto">{filtered.map((issue) => <IssueListRow key={issue.id} issue={issue} />)}{filtered.length === 0 ? <p className="py-10 text-center text-sm text-[color:var(--mova-ai-ink-secondary,#666)]">No issues match this filter.</p> : null}<button ref={listCreateRef} type="button" onClick={(event) => openCreate(statusFilter === "all" ? "backlog" : statusFilter as BoardStatus, event.currentTarget)} className="flex items-center gap-2 px-4 py-3 text-xs text-[color:var(--mova-ai-ink-secondary,#666)] transition-colors hover:text-[color:var(--mova-ai-ink,#202020)]"><Plus className="h-3.5 w-3.5" />Add issue</button></div> :
-      <DndContext
-        autoScroll={{ acceleration: 2, interval: 10, threshold: { x: 0.08, y: 0.2 } }}
-        collisionDetection={collisionDetection}
-        onDragCancel={clearDrag}
-        onDragEnd={handleDragEnd}
-        onDragOver={handleDragOver}
-        onDragStart={handleDragStart}
-        sensors={sensors}
-      >
-        <div className="overflow-x-auto overscroll-x-contain p-3 sm:p-4">
-          <div className="flex min-h-[520px] min-w-max items-stretch gap-3">
-            {visibleStatuses.map((status) => <Fragment key={status}><BoardColumn issues={grouped[status]} status={status} onCreate={openCreate} /></Fragment>)}
-            {hiddenStatuses.length > 0 ? (
-              <div className={`motion-kanban-lane flex min-h-0 w-[228px] min-w-[228px] shrink-0 flex-col rounded-[10px] border p-2 transition-colors motion-reduce:transition-none ${overStatus && hiddenStatuses.includes(overStatus) ? "border-[var(--mova-ai-border-strong,#c8c8c8)] bg-[var(--mova-ai-hover,#f1f1f1)]" : "border-[var(--mova-ai-border,#dedede)] bg-[var(--mova-ai-canvas,#f4f4f4)]"}`} data-testid="kanban-hidden-columns">
-                <div className="mb-2 flex items-center gap-2 px-1">
-                  <span className="text-xs font-semibold uppercase tracking-wide text-[color:var(--mova-ai-ink-muted,#858585)]">Hidden columns</span>
-                  <span className="ml-auto text-xs tabular-nums text-[color:var(--mova-ai-ink-muted,#858585)]">{hiddenStatuses.length}</span>
-                </div>
-                <div className="space-y-2">{hiddenStatuses.map((status) => <Fragment key={status}><HiddenStatus status={status} onCreate={openCreate} /></Fragment>)}</div>
-              </div>
-            ) : null}
+
+      <div className="rudder-toolbar relative z-30 rounded-t-xl border-b border-[var(--rb-divider)] bg-[var(--rb-toolbar)] px-3.5 py-2.5 text-xs text-[color:var(--rb-ink-secondary)]">
+        <div className="rudder-toolbar-primary">
+          <div className="flex items-center gap-2">
+            <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--rb-ink-secondary)]">Issues</h2>
+            <span className="rounded-md bg-[var(--rb-control)] px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-[color:var(--rb-ink-muted)]">{filtered.length}</span>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              aria-label="Show working issues"
+              aria-pressed={statusFilter === "in_progress"}
+              onClick={() => setStatusFilter((value) => value === "in_progress" ? "all" : "in_progress")}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 font-medium tabular-nums transition-colors ${statusFilter === "in_progress" ? "border-[color:color-mix(in_srgb,var(--rb-status-in-progress)_50%,transparent)] bg-[color:color-mix(in_srgb,var(--rb-status-in-progress)_14%,var(--rb-control))] text-[color:var(--rb-ink)]" : "border-[var(--rb-card-border)] bg-[var(--rb-control)] hover:bg-[var(--rb-control-hover)] hover:text-[color:var(--rb-ink)]"}`}
+            >
+              <span
+                aria-hidden="true"
+                className="h-1.5 w-1.5 rounded-full"
+                style={{ background: workingCount > 0 ? "var(--rb-status-in-progress)" : "var(--rb-ink-muted)" }}
+              />
+              {workingCount} working
+            </button>
+
+            <div className="flex items-center rounded-lg border border-[var(--rb-card-border)] bg-[var(--rb-control)] p-0.5">
+              {(["list", "board"] as const).map((mode) => {
+                const active = view === mode;
+                return (
+                  <button
+                    key={mode}
+                    type="button"
+                    aria-label={mode === "list" ? "List view" : "Board view"}
+                    aria-pressed={active}
+                    onClick={() => setView(mode)}
+                    className={`relative z-10 rounded-md p-1 transition-colors ${active ? "text-[color:var(--rb-ink)]" : "text-[color:var(--rb-ink-muted)] hover:text-[color:var(--rb-ink)]"}`}
+                  >
+                    {active ? (
+                      <motion.span
+                        layoutId={`${viewPillId}-active`}
+                        transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 480, damping: 34 }}
+                        className="absolute inset-0 -z-10 rounded-md bg-[var(--rb-control-active)] shadow-xs"
+                      />
+                    ) : null}
+                    {mode === "list" ? <List className="h-3.5 w-3.5" /> : <Columns3 className="h-3.5 w-3.5" />}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
-        <DragOverlay dropAnimation={reduceMotion ? null : { duration: 180, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }}>
-          {activeIssue ? <article className="w-[247px] rotate-[0.4deg] scale-[1.015] overflow-hidden rounded-[9px] border border-[var(--mova-ai-border-strong,#c8c8c8)] bg-[var(--mova-ai-surface,#fff)] p-2.5 shadow-[0_18px_48px_rgba(0,0,0,.48)]"><IssueCardBody issue={activeIssue} /></article> : null}
-        </DragOverlay>
-      </DndContext>}
-      </motion.div>
+
+        <div className="rudder-toolbar-actions">
+          <ToolbarPopover label="Filter" triggerRef={statusFilterRef} icon={<Filter className="h-3 w-3" />}>
+            <div role="radiogroup" aria-label="Issue status" className="space-y-0.5">
+              {["all", ...BOARD_STATUSES].map((status) => {
+                const selected = statusFilter === status;
+                return (
+                  <label
+                    key={status}
+                    className={`flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 transition-colors ${selected ? "bg-[var(--rb-control-active)] text-[color:var(--rb-ink)]" : "text-[color:var(--rb-ink-secondary)] hover:bg-[var(--rb-control-hover)] hover:text-[color:var(--rb-ink)]"}`}
+                  >
+                    <input
+                      type="radio"
+                      className="sr-only peer"
+                      name={`${sortGroupId}-status`}
+                      checked={selected}
+                      onChange={() => setStatusFilter(status)}
+                    />
+                    <span
+                      aria-hidden="true"
+                      className={`inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--rb-status-todo)] ${selected ? "border-[var(--rb-status-todo)] bg-[color:color-mix(in_srgb,var(--rb-status-todo)_18%,transparent)]" : "border-[var(--rb-control-border-strong)]"}`}
+                    >
+                      {selected ? <span className="h-1.5 w-1.5 rounded-full bg-[var(--rb-status-todo)]" /> : null}
+                    </span>
+                    {status !== "all" ? <StatusIcon status={status as BoardStatus} /> : null}
+                    <span className="flex-1">{status === "all" ? "All statuses" : STATUS_META[status as BoardStatus].label}</span>
+                  </label>
+                );
+              })}
+            </div>
+          </ToolbarPopover>
+
+          <ToolbarPopover label="Sort" icon={<ArrowUpDown className="h-3 w-3" />}>
+            <div role="radiogroup" aria-label="Sort field" className="space-y-0.5">
+              {["Manual", "Status", "Priority", "Title", "Created", "Updated"].map((value) => {
+                const selected = sort === value;
+                return (
+                  <label
+                    key={value}
+                    className={`flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 transition-colors ${selected ? "bg-[var(--rb-control-active)] text-[color:var(--rb-ink)]" : "text-[color:var(--rb-ink-secondary)] hover:bg-[var(--rb-control-hover)] hover:text-[color:var(--rb-ink)]"}`}
+                  >
+                    <input
+                      className="sr-only peer"
+                      type="radio"
+                      name={sortGroupId}
+                      checked={selected}
+                      onChange={() => setSort(value)}
+                    />
+                    <span
+                      aria-hidden="true"
+                      className={`inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--rb-status-todo)] ${selected ? "border-[var(--rb-status-todo)] bg-[color:color-mix(in_srgb,var(--rb-status-todo)_18%,transparent)]" : "border-[var(--rb-control-border-strong)]"}`}
+                    >
+                      {selected ? <span className="h-1.5 w-1.5 rounded-full bg-[var(--rb-status-todo)]" /> : null}
+                    </span>
+                    <span className="flex-1">{value}</span>
+                    {selected ? <Check className="ml-auto h-3 w-3 text-[var(--rb-status-todo)]" /> : null}
+                  </label>
+                );
+              })}
+            </div>
+            <button
+              type="button"
+              disabled={sort === "Manual"}
+              onClick={() => setDescending((value) => !value)}
+              aria-label="Toggle sort direction"
+              className="mt-1 flex w-full items-center gap-2 border-t border-[var(--rb-divider)] px-2 pt-2 pb-1 text-left text-[color:var(--rb-ink-secondary)] transition-colors hover:text-[color:var(--rb-ink)] disabled:opacity-40"
+            >
+              <ArrowUpDown className="h-3 w-3" />
+              {descending ? "Descending" : "Ascending"}
+            </button>
+          </ToolbarPopover>
+
+          <ToolbarPopover label="Display" icon={<SlidersHorizontal className="h-3 w-3" />}>
+            <div className="space-y-0.5">
+              {DISPLAY_FIELDS.map((field) => {
+                const checked = display.includes(field);
+                return (
+                  <label
+                    key={field}
+                    className={`flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 transition-colors ${checked ? "text-[color:var(--rb-ink)]" : "text-[color:var(--rb-ink-secondary)]"} hover:bg-[var(--rb-control-hover)] hover:text-[color:var(--rb-ink)]`}
+                  >
+                    <input
+                      className="sr-only peer"
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => setDisplay((fields) => fields.includes(field) ? fields.filter((value) => value !== field) : [...fields, field])}
+                    />
+                    <span
+                      aria-hidden="true"
+                      className={`inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-[4px] border transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--rb-status-todo)] ${checked ? "border-[var(--rb-status-todo)] bg-[var(--rb-status-todo)] text-[color:var(--rb-status-check-ink)]" : "border-[var(--rb-control-border-strong)] bg-transparent"}`}
+                    >
+                      {checked ? <Check className="h-2.5 w-2.5 stroke-[3]" /> : null}
+                    </span>
+                    <span>{field}</span>
+                  </label>
+                );
+              })}
+            </div>
+          </ToolbarPopover>
+
+          <button
+            type="button"
+            aria-label="New issue"
+            onClick={(event) => openCreate(statusFilter === "all" ? "backlog" : statusFilter as BoardStatus, event.currentTarget)}
+            className="rudder-toolbar-new-btn inline-flex items-center gap-1 rounded-lg border border-[var(--rb-card-border)] bg-[var(--rb-control)] px-2.5 py-1.5 font-medium text-[color:var(--rb-ink)] transition-colors hover:border-[var(--rb-card-border-hover)] hover:bg-[var(--rb-control-hover)]"
+          >
+            <Plus className="h-3 w-3" aria-hidden="true" />
+            <span>New</span>
+          </button>
+        </div>
+      </div>
+
+      <AnimatePresence initial={false}>
+        {creating ? (
+          <motion.form
+            key="create-issue-form"
+            initial={reduceMotion ? false : { opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={reduceMotion ? undefined : { opacity: 0, height: 0 }}
+            transition={{ duration: reduceMotion ? 0 : 0.16, ease: SILKY_EASE }}
+            onAnimationStart={() => setCreateAnimating(true)}
+            onAnimationComplete={() => setCreateAnimating(false)}
+            style={{ overflow: createAnimating ? "hidden" : "visible" }}
+            onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); closeCreate(); } }}
+            className="relative z-20"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!draft.trim()) return;
+              let sequence = issues.length + 1;
+              while (issues.some((issue) => issue.id === `ISS-${sequence}`)) sequence++;
+              const next: BoardIssue[] = [
+                ...issues,
+                {
+                  id: `ISS-${sequence}`,
+                  title: draft.trim(),
+                  status: creating,
+                  priority: "medium",
+                  assignee: "Unassigned",
+                  project: "No project",
+                  labels: [],
+                  created: new Date().toISOString().slice(0, 10),
+                },
+              ];
+              setIssues(next);
+              onIssuesChange?.(next);
+              setStatusFilter("all");
+              closeCreate();
+              setAnnouncement("Issue created.");
+            }}
+          >
+            <div className="flex flex-wrap items-center gap-2 border-b border-[var(--rb-divider)] bg-[var(--rb-toolbar)] px-3.5 py-2.5">
+              <input
+                ref={createInputRef}
+                required
+                aria-label="New issue title"
+                placeholder="Issue title..."
+                value={draft}
+                onChange={(event) => setDraft(event.target.value)}
+                className="min-w-[180px] flex-1 rounded-lg border border-[var(--rb-card-border-hover)] bg-[var(--rb-card)] px-3 py-1.5 text-sm text-[color:var(--rb-ink)] placeholder:text-[color:var(--rb-ink-muted)]"
+              />
+              <CreateStatusPicker value={creating} onChange={setCreating} />
+              <button
+                type="submit"
+                disabled={!draft.trim()}
+                className="rounded-lg bg-[var(--rb-ink)] px-3 py-1.5 text-xs font-semibold text-[color:var(--rb-shell)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-35"
+              >
+                Create
+              </button>
+              <button
+                type="button"
+                onClick={closeCreate}
+                className="rounded-lg border border-[var(--rb-card-border)] bg-[var(--rb-control)] px-2.5 py-1.5 text-xs text-[color:var(--rb-ink-secondary)] transition-colors hover:bg-[var(--rb-control-hover)] hover:text-[color:var(--rb-ink)]"
+              >
+                Cancel
+              </button>
+            </div>
+          </motion.form>
+        ) : null}
       </AnimatePresence>
+
+      <DisplayContext.Provider value={display}>
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={view}
+            initial={reduceMotion ? false : { opacity: 0, x: view === "list" ? -8 : 8 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={reduceMotion ? undefined : { opacity: 0, x: view === "list" ? 8 : -8 }}
+            transition={{ duration: reduceMotion ? 0 : 0.18, ease: SILKY_EASE }}
+            className="relative z-0 min-h-0 flex-1"
+          >
+            {view === "list" ? (
+              <div className="rudder-scroll-y max-h-[580px] overflow-y-auto">
+                {filtered.map((issue) => (
+                  <IssueListRow key={issue.id} issue={issue} showReviewerTrack={hasAnyReviewer} />
+                ))}
+                {filtered.length === 0 ? <p className="py-10 text-center text-sm text-[color:var(--rb-ink-secondary)]">No issues match this filter.</p> : null}
+                <button
+                  ref={listCreateRef}
+                  type="button"
+                  onClick={(event) => openCreate(statusFilter === "all" ? "backlog" : statusFilter as BoardStatus, event.currentTarget)}
+                  className="flex w-full items-center gap-2 px-4 py-3 text-xs text-[color:var(--rb-ink-secondary)] transition-colors hover:bg-[var(--rb-control-hover)] hover:text-[color:var(--rb-ink)]"
+                >
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  Add issue
+                </button>
+              </div>
+            ) : (
+              <DndContext
+                autoScroll={{ acceleration: 6, interval: 10, layoutShiftCompensation: false, threshold: { x: 0.12, y: 0.18 } }}
+                collisionDetection={collisionDetection}
+                measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}
+                onDragCancel={clearDrag}
+                onDragEnd={handleDragEnd}
+                onDragMove={handleDragMove}
+                onDragOver={handleDragOver}
+                onDragStart={handleDragStart}
+                sensors={sensors}
+              >
+                <div className="relative">
+                  <div
+                    ref={setBoardScrollEl}
+                    className="rudder-scroll-x overflow-x-auto overscroll-x-contain px-3 pt-3 pb-4"
+                  >
+                    <div className="flex min-h-[380px] w-full items-stretch gap-2.5">
+                      {visibleStatuses.map((status) => (
+                        <Fragment key={status}>
+                          <BoardColumn
+                            issues={grouped[status]}
+                            status={status}
+                            justDroppedId={justDroppedId}
+                            reduceMotion={reduceMotion}
+                            isTargetLane={Boolean(activeId && overStatus === status)}
+                            onCreate={openCreate}
+                          />
+                        </Fragment>
+                      ))}
+                      {hiddenStatuses.length > 0 ? (
+                        <div
+                          className="rudder-hidden-rail flex min-h-0 flex-col"
+                          data-testid="kanban-hidden-columns"
+                        >
+                          <div className="mb-1.5 flex h-8 items-center gap-2 px-1.5">
+                            <span className="truncate text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--rb-ink-muted)]">Hidden columns</span>
+                            <span className="ml-auto shrink-0 rounded-full bg-[var(--rb-control)] px-1.5 py-0.5 text-[10.5px] font-medium tabular-nums text-[color:var(--rb-ink-muted)]">{hiddenStatuses.length}</span>
+                          </div>
+                          <div className="space-y-2">
+                            {hiddenStatuses.map((status) => (
+                              <Fragment key={status}>
+                                <HiddenStatus status={status} onCreate={openCreate} />
+                              </Fragment>
+                            ))}
+                          </div>
+                        </div>
+                      ) : null}
+                    </div>
+                  </div>
+                  {scrollEdges.left ? (
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-y-0 left-0 w-7 rounded-bl-xl"
+                      style={{ background: "linear-gradient(to right, var(--rb-shell), transparent)" }}
+                    />
+                  ) : null}
+                  {scrollEdges.right ? (
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-y-0 right-0 w-8 rounded-br-xl"
+                      style={{ background: "linear-gradient(to left, var(--rb-shell), transparent)" }}
+                    />
+                  ) : null}
+                </div>
+                <DragOverlay
+                  dropAnimation={reduceMotion ? null : {
+                    duration: 240,
+                    easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+                    sideEffects: defaultDropAnimationSideEffects({
+                      styles: { active: { opacity: "0.35" } },
+                    }),
+                  }}
+                >
+                  {activeIssue ? (
+                    <DragOverlayCard
+                      issue={activeIssue}
+                      tilt={springTilt}
+                      width={activeCardWidth}
+                      reduceMotion={reduceMotion}
+                    />
+                  ) : null}
+                </DragOverlay>
+              </DndContext>
+            )}
+          </motion.div>
+        </AnimatePresence>
       </DisplayContext.Provider>
     </section>
   );

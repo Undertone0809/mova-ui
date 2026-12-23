@@ -12,6 +12,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 globalThis.ResizeObserver = class { observe() {} disconnect() {} };
 window.matchMedia = () => ({ matches: true, addEventListener() {}, removeEventListener() {} });
 globalThis.requestAnimationFrame = window.requestAnimationFrame.bind(window);
+globalThis.cancelAnimationFrame = window.cancelAnimationFrame.bind(window);
 const React = require('react');
 const { createRoot } = require('react-dom/client');
 const result = buildSync({ entryPoints: ['source-registry/ui/ai/rudder-issue-board.tsx'], bundle: true, packages: 'external', platform: 'node', format: 'cjs', jsx: 'automatic', write: false });
@@ -36,10 +37,26 @@ for (const [name, labelText, selector] of [['Filter issues by status', 'In progr
   assert.equal(trigger.getAttribute('aria-expanded'), 'false');
   assert.equal(document.activeElement, trigger, `${name}: Escape restores focus`);
 }
-// List view uses flat rows, preserves full titles, and retains creation without a page header.
-await React.act(() => root.render(React.createElement(module.exports.RudderIssueBoard, { key: 'populated', initialIssues: [
-  { id: 'TEST-1', title: 'A deliberately long issue title that must remain complete in the responsive list row', status: 'todo', priority: 'high', assignee: 'Sana', project: 'Project', labels: ['Feature'], created: 'Sep 23' },
-] })));
+// List view uses flat rows, preserves full titles and all labels, and retains creation without a page header.
+let latestIssues = [];
+await React.act(() => root.render(React.createElement(module.exports.RudderIssueBoard, {
+  key: 'populated',
+  initialIssues: [
+    { id: 'TEST-1', title: 'A deliberately long issue title that must remain complete in the responsive list row', status: 'todo', priority: 'high', assignee: 'Sana', project: 'Project', labels: ['Feature', 'Urgent'], created: 'Sep 23', updated: 'Sep 25' },
+  ],
+  onIssuesChange: (next) => { latestIssues = next; },
+})));
+// Enable Updated alongside Created on board cards and verify both render independently.
+const displayTrigger = document.querySelector('[aria-label="Display fields"]');
+await React.act(() => displayTrigger.click());
+const displayPanel = document.getElementById(displayTrigger.getAttribute('aria-controls'));
+const updatedLabel = [...displayPanel.querySelectorAll('label')].find((item) => item.textContent.trim() === 'Updated');
+await React.act(() => updatedLabel.click());
+await React.act(() => updatedLabel.querySelector('input').dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+const card = document.querySelector('[data-testid="kanban-card-TEST-1"]');
+assert.match(card.textContent, /Sep 23/, 'Board card keeps Created date when Updated is also enabled');
+assert.match(card.textContent, /Upd Sep 25/, 'Board card shows Updated date alongside Created');
+
 await React.act(() => document.querySelector('[aria-label="List view"]').click());
 await React.act(async () => { await new Promise((resolve) => setTimeout(resolve, 80)); });
 const row = document.querySelector('[data-testid="issue-row-TEST-1"]');
@@ -47,7 +64,35 @@ assert.ok(row, 'List view renders a dedicated flat row');
 assert.match(row.querySelector('h3').textContent, /responsive list row$/);
 assert.doesNotMatch(row.querySelector('h3').className, /truncate|line-clamp/);
 assert.ok(row.querySelector('.rudder-list-meta'), 'Metadata has a separate responsive track');
+assert.match(row.textContent, /Feature/, 'List row renders primary label');
+assert.match(row.textContent, /Urgent/, 'List row preserves secondary labels');
+
 const add = [...document.querySelectorAll('button')].find((button) => button.textContent === 'Add issue');
+await React.act(() => add.click());
+assert.equal(document.activeElement.getAttribute('aria-label'), 'New issue title');
+// Keyboard navigate the custom CreateStatusPicker listbox and submit neutral metadata defaults.
+const statusTrigger = document.querySelector('[aria-label="New issue status"]');
+await React.act(() => statusTrigger.click());
+await React.act(async () => { await new Promise((resolve) => setTimeout(resolve, 30)); });
+assert.equal(statusTrigger.getAttribute('aria-expanded'), 'true');
+await React.act(() => document.activeElement.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })));
+assert.equal(document.activeElement.textContent.trim(), 'To do', 'ArrowDown advances listbox option focus');
+await React.act(() => document.activeElement.click());
+assert.equal(statusTrigger.getAttribute('aria-expanded'), 'false');
+assert.match(statusTrigger.textContent, /To do/, 'Selecting listbox option updates status');
+const titleInput = document.querySelector('[aria-label="New issue title"]');
+const valueSetter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+await React.act(() => {
+  valueSetter.call(titleInput, 'Verify neutral create defaults');
+  titleInput.dispatchEvent(new window.Event('input', { bubbles: true }));
+});
+await React.act(() => titleInput.closest('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })));
+const created = latestIssues.find((issue) => issue.title === 'Verify neutral create defaults');
+assert.ok(created, 'Submitting create form appends new issue');
+assert.equal(created.status, 'todo');
+assert.equal(created.project, 'No project');
+assert.deepEqual(created.labels, []);
+
 await React.act(() => add.click());
 assert.equal(document.activeElement.getAttribute('aria-label'), 'New issue title');
 await React.act(() => document.activeElement.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
@@ -55,4 +100,4 @@ await React.act(async () => { await new Promise((resolve) => setTimeout(resolve,
 assert.equal(document.activeElement, add, 'Cancel creation restores the list entry focus');
 await React.act(() => root.unmount());
 dom.window.close();
-console.log('PASS: Filter, Sort, Display native labels and Escape; flat list full titles, metadata, and create focus restoration.');
+console.log('PASS: Filter, Sort, Display native labels and Escape; dual dates, multi-labels, status listbox keyboard nav, neutral create defaults, and focus restoration.');
