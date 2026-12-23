@@ -93,6 +93,13 @@ assert.equal(created.status, 'todo');
 assert.equal(created.project, 'No project');
 assert.deepEqual(created.labels, []);
 
+// Let the submitted form exit and restore focus before starting a new interaction.
+for (let frame = 0; frame < 60 && (titleInput.isConnected || document.activeElement !== add); frame++) {
+  await React.act(async () => { await new Promise((resolve) => requestAnimationFrame(resolve)); });
+}
+assert.equal(titleInput.isConnected, false, 'Submitted form has closed');
+assert.equal(document.activeElement, add, 'Submission restores focus before reopening');
+
 await React.act(() => add.click());
 assert.equal(document.activeElement.getAttribute('aria-label'), 'New issue title');
 await React.act(() => document.activeElement.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
