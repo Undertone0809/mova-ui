@@ -37,6 +37,11 @@
     "ui/entrance/slide-left.tsx",
     "ui/entrance/slide-right.tsx",
     "ui/entrance/zoom-in.tsx",
+    "ui/hover/card-hover.tsx",
+    "ui/hover/glow-button.tsx",
+    "ui/hover/inset-button.tsx",
+    "ui/hover/magnetic-button.tsx",
+    "ui/hover/tilt-card.tsx",
     "ui/interactions/afterglow.tsx",
     "ui/interactions/agent-composer.tsx",
     "ui/interactions/auth-card.tsx",
@@ -70,11 +75,6 @@
     "ui/interactions/tour-line.tsx",
     "ui/interactions/week-calendar.tsx",
     "ui/interactions/workflow-canvas.tsx",
-    "ui/hover/card-hover.tsx",
-    "ui/hover/glow-button.tsx",
-    "ui/hover/inset-button.tsx",
-    "ui/hover/magnetic-button.tsx",
-    "ui/hover/tilt-card.tsx",
     "ui/loading/accordion-loader.tsx",
     "ui/loading/analyzing-image.tsx",
     "ui/loading/app-icon-load.tsx",
@@ -261,6 +261,7 @@
     "ui/toggles/classic-toggle.json",
     "ui/transitions/image-lightbox-transition.tsx",
     "ui/transitions/page-transition.tsx",
+    "ui/transitions/spatial-card-transition.tsx",
     "ui/transitions/theme-reveal-transition.tsx",
     "ui/transitions/theme-wave-transition.tsx"
   ],
@@ -844,6 +845,10 @@
       "previewMode": "client"
     },
     "breathing-glow": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "breathing-mist": {
       "tier": "free",
       "previewMode": "client"
     },
@@ -2307,6 +2312,10 @@
       "tier": "free",
       "previewMode": "client"
     },
+    "spatial-card-transition": {
+      "tier": "free",
+      "previewMode": "client"
+    },
     "spatial-door-portal": {
       "tier": "free",
       "previewMode": "client"
@@ -2676,10 +2685,6 @@
       "previewMode": "client"
     },
     "zoom-out-text": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "breathing-mist": {
       "tier": "free",
       "previewMode": "client"
     }
