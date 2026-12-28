@@ -87,9 +87,9 @@ export interface SpatialCardTransitionProps {
   timeScale?: number;
   /** Toggle between spring physics and stiff non-continuous mode for comparison (default: `"spring"`). */
   motionMode?: SpatialCardMotionMode;
-  /** Outer stage chrome theme (default: `"light"`). */
+  /** Native app surface color scheme (default: `"light"`). */
   theme?: SpatialCardTheme;
-  /** Show live 60fps physics telemetry readout bar beneath the device frame (default: `true` in full mode, `false` in compact). */
+  /** Show live 60fps physics telemetry readout pill inside the viewport (default: `false`). */
   showTelemetry?: boolean;
   /** Compact catalog card layout sizing (default: `false`). */
   compact?: boolean;
@@ -168,6 +168,15 @@ interface SpringState {
   c: number;
 }
 
+const BASE_W = 366;
+const BASE_H = 618;
+const CARD_W = 318;
+const CARD_H = 198;
+const HOME_CARD_X = (BASE_W - CARD_W) / 2; // 24px
+const HOME_CARD_Y = 122;
+const PICKER_CARD_X = (BASE_W - CARD_W) / 2; // 24px
+const PICKER_CARD_Y = 204;
+
 function clamp(v: number, min: number, max: number): number {
   return v < min ? min : v > max ? max : v;
 }
@@ -206,147 +215,130 @@ function finishClass(finish?: SpatialCardFinish): string {
 
 const SCOPED_STYLES = `
 .mova-sct-root {
-  --sct-ink: #141513;
-  --sct-muted: #6c7068;
+  --sct-bg: #f4f4f2;
   --sct-surface: #ffffff;
-  --sct-border: rgba(20, 21, 19, 0.12);
+  --sct-surface-subtle: #ebebea;
+  --sct-ink: #141513;
+  --sct-muted: #70746c;
+  --sct-border: rgba(20, 21, 19, 0.08);
+  --sct-border-strong: rgba(20, 21, 19, 0.16);
+  --sct-cta-bg: #141513;
+  --sct-cta-fg: #ffffff;
+  --sct-positive: #15803d;
+  --sct-sheet-bg: #ffffff;
+  --sct-sheet-subcard: #f5f5f2;
+  --sct-shadow-color: rgba(16, 17, 15, 0.22);
   --sct-font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", sans-serif;
   --sct-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
-  display: inline-flex;
+  position: relative;
+  width: 100%;
+  max-width: 390px;
+  margin: 0 auto;
+  display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
   font-family: var(--sct-font);
   color: var(--sct-ink);
   -webkit-font-smoothing: antialiased;
   user-select: none;
+  box-sizing: border-box;
 }
 .mova-sct-root[data-theme="dark"] {
-  --sct-ink: #f1f2ee;
-  --sct-muted: #989c93;
-  --sct-surface: #181917;
-  --sct-border: rgba(241, 242, 238, 0.14);
+  --sct-bg: #0e0e10;
+  --sct-surface: #18181b;
+  --sct-surface-subtle: #242429;
+  --sct-ink: #f4f4f2;
+  --sct-muted: #93968e;
+  --sct-border: rgba(255, 255, 255, 0.09);
+  --sct-border-strong: rgba(255, 255, 255, 0.18);
+  --sct-cta-bg: #f4f4f2;
+  --sct-cta-fg: #111113;
+  --sct-positive: #4ade80;
+  --sct-sheet-bg: #1a1b1e;
+  --sct-sheet-subcard: #232429;
+  --sct-shadow-color: rgba(0, 0, 0, 0.56);
 }
-.mova-sct-stage-wrap {
+.mova-sct-viewport {
   position: relative;
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-}
-.mova-sct-root.is-compact .mova-sct-stage-wrap {
-  width: 222px;
-  height: 452px;
+  width: 100%;
+  height: 618px;
   overflow: hidden;
-}
-.mova-sct-phone {
-  position: relative;
-  width: 316px;
-  height: 644px;
-  border-radius: 44px;
-  padding: 9px;
-  background: linear-gradient(155deg, #2b2c2a 0%, #151614 55%, #232421 100%);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08) inset;
+  background: var(--sct-bg);
+  isolation: isolate;
   touch-action: none;
   box-sizing: border-box;
 }
-.mova-sct-root.is-compact .mova-sct-phone {
-  transform: scale(0.7);
-  transform-origin: top center;
+.mova-sct-root.is-compact {
+  width: 248px;
+  max-width: 248px;
+  flex-shrink: 0;
 }
-.mova-sct-screen {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  border-radius: 36px;
-  overflow: hidden;
-  background: #0d0e0d;
-  isolation: isolate;
+.mova-sct-root.is-compact .mova-sct-viewport {
+  width: 248px;
+  height: 418px;
+  border-radius: 20px;
+  border: 1px solid var(--sct-border-strong);
 }
-.mova-sct-status {
+.mova-sct-canvas {
   position: absolute;
   top: 0;
-  left: 0;
-  right: 0;
-  height: 44px;
-  padding: 13px 22px 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  z-index: 60;
-  pointer-events: none;
-  font-size: 12px;
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-  color: #ffffff;
-  transition: color 220ms ease;
-  box-sizing: border-box;
-}
-.mova-sct-status.is-dark-ink {
-  color: #121312;
-}
-.mova-sct-island {
-  position: absolute;
-  top: 10px;
   left: 50%;
-  transform: translateX(-50%);
-  width: 88px;
-  height: 24px;
-  border-radius: 999px;
-  background: #070707;
-  z-index: 65;
-  pointer-events: none;
+  width: 366px;
+  height: 618px;
+  margin-left: -183px;
+  transform-origin: top center;
+  overflow: hidden;
+  background: var(--sct-bg);
 }
-.mova-sct-indicator {
-  position: absolute;
-  bottom: 7px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 108px;
-  height: 4px;
-  border-radius: 999px;
-  background: rgba(18, 19, 18, 0.28);
-  z-index: 70;
-  pointer-events: none;
+.mova-sct-root.is-compact .mova-sct-canvas {
+  transform: scale(0.6776);
 }
+
+/* =========================================================
+   SCREEN 1: WALLET HOME (Frameless native mobile canvas)
+   ========================================================= */
 .mova-sct-home {
   position: absolute;
   inset: 0;
-  background: #f6f6f4;
+  background: var(--sct-bg);
   z-index: 10;
   will-change: transform;
-}
-.mova-sct-home-top {
-  height: 298px;
-  background: linear-gradient(180deg, #101110 0%, #171816 100%);
-  padding: 56px 20px 0;
-  color: #f6f6f3;
+  padding: 12px 24px 0;
   box-sizing: border-box;
 }
 .mova-sct-home-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 18px;
+  margin-bottom: 14px;
 }
 .mova-sct-greeting {
-  font-size: 15px;
-  font-weight: 550;
-  color: rgba(246, 246, 243, 0.92);
-  letter-spacing: -0.01em;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--sct-ink);
+}
+.mova-sct-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 .mova-sct-circle-btn {
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.08);
-  color: #ffffff;
+  border: 1px solid var(--sct-border);
+  background: var(--sct-surface);
+  color: var(--sct-ink);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   padding: 0;
+  transition: background-color 150ms ease, transform 120ms ease;
+}
+.mova-sct-circle-btn:active {
+  transform: scale(0.93);
 }
 .mova-sct-circle-btn:focus-visible,
 .mova-sct-back-btn:focus-visible,
@@ -354,56 +346,64 @@ const SCOPED_STYLES = `
 .mova-sct-dot:focus-visible,
 .mova-sct-card-anchor:focus-visible,
 .mova-sct-sheet-close:focus-visible,
-.mova-sct-pay-btn:focus-visible {
+.mova-sct-pay-btn:focus-visible,
+.mova-sct-dock-btn:focus-visible {
   outline: 2px solid #2563eb;
   outline-offset: 2px;
 }
 .mova-sct-balance-label {
-  font-size: 11px;
-  color: rgba(246, 246, 243, 0.56);
+  font-size: 12px;
+  color: var(--sct-muted);
   margin-bottom: 2px;
 }
 .mova-sct-balance-val {
-  font-size: 31px;
+  font-size: 34px;
   font-weight: 700;
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
-  line-height: 1.1;
+  line-height: 1.08;
+  color: var(--sct-ink);
 }
 .mova-sct-rest-card {
   position: absolute;
-  top: 176px;
-  left: 20px;
-  width: 258px;
-  height: 162px;
-  border-radius: 15px;
+  top: 122px;
+  left: 24px;
+  width: 318px;
+  height: 198px;
+  border-radius: 17px;
   overflow: hidden;
   pointer-events: none;
   opacity: 0;
 }
 .mova-sct-activity {
-  padding: 58px 20px 0;
+  margin-top: 222px;
 }
 .mova-sct-act-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   margin-bottom: 10px;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 650;
-  color: #161715;
+  color: var(--sct-ink);
 }
 .mova-sct-act-more {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 500;
-  color: #777a73;
+  color: var(--sct-muted);
+}
+.mova-sct-tx-card {
+  background: var(--sct-surface);
+  border: 1px solid var(--sct-border);
+  border-radius: 16px;
+  padding: 2px 14px;
 }
 .mova-sct-tx-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 0;
-  border-bottom: 1px solid rgba(20, 21, 19, 0.07);
+  padding: 11px 0;
+  border-bottom: 1px solid var(--sct-border);
 }
 .mova-sct-tx-row:last-child {
   border-bottom: 0;
@@ -411,40 +411,41 @@ const SCOPED_STYLES = `
 .mova-sct-tx-left {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 11px;
 }
 .mova-sct-tx-ico {
-  width: 32px;
-  height: 32px;
+  width: 34px;
+  height: 34px;
   border-radius: 999px;
-  background: #ecece8;
-  color: #20221e;
+  background: var(--sct-surface-subtle);
+  color: var(--sct-ink);
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  font-size: 13px;
 }
 .mova-sct-tx-name {
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
-  color: #161715;
+  color: var(--sct-ink);
   line-height: 1.25;
 }
 .mova-sct-tx-time {
-  font-size: 10.5px;
-  color: #848780;
+  font-size: 11px;
+  color: var(--sct-muted);
 }
 .mova-sct-tx-amt {
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
-  color: #161715;
+  color: var(--sct-ink);
 }
 .mova-sct-tx-amt.is-pos {
-  color: #16794b;
+  color: var(--sct-positive);
 }
 .mova-sct-dock {
   position: absolute;
-  bottom: 22px;
+  bottom: 14px;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -452,15 +453,16 @@ const SCOPED_STYLES = `
   gap: 6px;
   padding: 5px;
   border-radius: 999px;
-  background: #141513;
+  background: var(--sct-cta-bg);
 }
 .mova-sct-dock-btn {
-  width: 38px;
+  width: 40px;
   height: 34px;
   border-radius: 999px;
   border: 0;
   background: transparent;
-  color: rgba(255, 255, 255, 0.56);
+  color: var(--sct-cta-fg);
+  opacity: 0.56;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -468,8 +470,9 @@ const SCOPED_STYLES = `
   padding: 0;
 }
 .mova-sct-dock-btn.is-active {
-  background: #ffffff;
-  color: #141513;
+  background: var(--sct-cta-fg);
+  color: var(--sct-cta-bg);
+  opacity: 1;
 }
 .mova-sct-home-scrim {
   position: absolute;
@@ -479,6 +482,10 @@ const SCOPED_STYLES = `
   pointer-events: none;
   z-index: 15;
 }
+
+/* =========================================================
+   SCREEN 2: CARD PICKER
+   ========================================================= */
 .mova-sct-picker-shell {
   position: absolute;
   inset: 0;
@@ -492,7 +499,7 @@ const SCOPED_STYLES = `
 .mova-sct-picker {
   position: absolute;
   inset: 0;
-  background: #f5f5f3;
+  background: var(--sct-bg);
   overflow: hidden;
   will-change: transform, border-radius, opacity;
   transform-origin: center top;
@@ -503,7 +510,7 @@ const SCOPED_STYLES = `
   bottom: 0;
   left: -18px;
   width: 18px;
-  background: linear-gradient(90deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.18) 100%);
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.22) 100%);
   pointer-events: none;
   opacity: 0;
 }
@@ -516,7 +523,7 @@ const SCOPED_STYLES = `
   z-index: 45;
 }
 .mova-sct-picker-top {
-  padding: 50px 18px 0;
+  padding: 12px 22px 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -526,40 +533,40 @@ const SCOPED_STYLES = `
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 4px;
+  margin-bottom: 6px;
 }
 .mova-sct-back-btn {
   appearance: none;
   border: 0;
   background: transparent;
-  color: #171816;
+  color: var(--sct-ink);
   display: inline-flex;
   align-items: center;
   gap: 2px;
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: 13.5px;
   font-weight: 550;
   padding: 4px 6px 4px 0;
   cursor: pointer;
   border-radius: 6px;
 }
 .mova-sct-swipe-hint {
-  font-size: 10.5px;
-  color: #848780;
+  font-size: 11px;
+  color: var(--sct-muted);
 }
 .mova-sct-tier-title {
-  font-size: 21px;
+  font-size: 24px;
   font-weight: 700;
   letter-spacing: -0.025em;
-  color: #141513;
+  color: var(--sct-ink);
   line-height: 1.15;
   transition: opacity 180ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1), filter 180ms ease;
 }
 .mova-sct-tier-price {
-  font-size: 11.5px;
-  color: #777a73;
+  font-size: 12.5px;
+  color: var(--sct-muted);
   font-variant-numeric: tabular-nums;
-  margin-top: 2px;
+  margin-top: 3px;
   transition: opacity 180ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .mova-sct-tier-title.is-swapping {
@@ -574,47 +581,47 @@ const SCOPED_STYLES = `
 .mova-sct-carousel {
   position: relative;
   width: 100%;
-  height: 364px;
-  margin-top: 8px;
+  height: 400px;
+  margin-top: 6px;
 }
 .mova-sct-peek {
   position: absolute;
-  top: 30px;
-  width: 30px;
-  height: 280px;
+  top: 44px;
+  width: 34px;
+  height: 318px;
   cursor: pointer;
   opacity: 0;
   z-index: 32;
-  border: 1px solid rgba(255, 255, 255, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.24);
   padding: 0;
 }
 .mova-sct-peek-left {
   left: 0;
   border-left: 0;
-  border-radius: 0 16px 16px 0;
+  border-radius: 0 18px 18px 0;
 }
 .mova-sct-peek-right {
   right: 0;
   border-right: 0;
-  border-radius: 16px 0 0 16px;
+  border-radius: 18px 0 0 18px;
 }
 .mova-sct-ground-shadow {
   position: absolute;
   left: 50%;
-  top: 356px;
-  width: 176px;
-  height: 16px;
+  top: 382px;
+  width: 204px;
+  height: 18px;
   transform: translateX(-50%);
   border-radius: 999px;
-  background: radial-gradient(ellipse at center, rgba(16, 17, 15, 0.22) 0%, rgba(16, 17, 15, 0.08) 54%, rgba(16, 17, 15, 0) 78%);
+  background: radial-gradient(ellipse at center, var(--sct-shadow-color) 0%, rgba(0, 0, 0, 0) 76%);
   pointer-events: none;
   opacity: 0;
 }
 .mova-sct-picker-bottom {
   position: absolute;
-  bottom: 24px;
-  left: 20px;
-  right: 20px;
+  bottom: 16px;
+  left: 24px;
+  right: 24px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -631,29 +638,33 @@ const SCOPED_STYLES = `
   border-radius: 999px;
   border: 0;
   padding: 0;
-  background: rgba(20, 21, 19, 0.2);
+  background: var(--sct-border-strong);
   cursor: pointer;
   transition: width 220ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease;
 }
 .mova-sct-dot.is-active {
-  width: 18px;
-  background: #141513;
+  width: 20px;
+  background: var(--sct-ink);
 }
 .mova-sct-cta {
   width: 100%;
-  height: 46px;
-  border-radius: 12px;
+  height: 48px;
+  border-radius: 14px;
   border: 0;
-  background: #141513;
-  color: #ffffff;
+  background: var(--sct-cta-bg);
+  color: var(--sct-cta-fg);
   font-family: inherit;
-  font-size: 13.5px;
+  font-size: 14.5px;
   font-weight: 600;
   cursor: pointer;
+  transition: opacity 150ms ease, transform 120ms ease;
+}
+.mova-sct-cta:active {
+  transform: scale(0.985);
 }
 .mova-sct-edge-zone {
   position: absolute;
-  top: 84px;
+  top: 72px;
   left: 0;
   bottom: 84px;
   width: 28px;
@@ -661,22 +672,26 @@ const SCOPED_STYLES = `
   cursor: ew-resize;
   display: flex;
   align-items: center;
-  padding-left: 3px;
+  padding-left: 4px;
 }
 .mova-sct-edge-pill {
   width: 3px;
-  height: 42px;
+  height: 46px;
   border-radius: 999px;
-  background: rgba(20, 21, 19, 0.16);
+  background: var(--sct-border-strong);
 }
+
+/* =========================================================
+   SHARED HERO CARD (Horizontal Wallet <-> Vertical Picker)
+   ========================================================= */
 .mova-sct-card-anchor {
   position: absolute;
   top: 0;
   left: 0;
-  width: 258px;
-  height: 162px;
+  width: 318px;
+  height: 198px;
   z-index: 35;
-  perspective: 1100px;
+  perspective: 1200px;
   transform-origin: center center;
   cursor: pointer;
   will-change: transform;
@@ -691,7 +706,7 @@ const SCOPED_STYLES = `
 .mova-sct-face {
   position: absolute;
   inset: 0;
-  border-radius: 15px;
+  border-radius: 17px;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   overflow: hidden;
@@ -702,21 +717,21 @@ const SCOPED_STYLES = `
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 16px 18px;
-  color: rgba(22, 23, 21, 0.86);
+  padding: 18px 20px;
+  color: rgba(22, 23, 21, 0.88);
 }
 .mova-sct-back {
   transform: rotateX(180deg);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 18px 0 14px;
-  color: rgba(255, 255, 255, 0.86);
+  padding: 20px 0 16px;
+  color: rgba(255, 255, 255, 0.88);
 }
 .mova-sct-card-dim {
   position: absolute;
   inset: 0;
-  border-radius: 15px;
+  border-radius: 17px;
   background: #000000;
   opacity: 0;
   pointer-events: none;
@@ -736,11 +751,11 @@ const SCOPED_STYLES = `
 }
 .mova-sct-metal-plum {
   background: repeating-linear-gradient(90deg, rgba(255,255,255,0.035) 0 1px, transparent 1px 3px), linear-gradient(135deg, #b5a7cc 0%, #8a79a8 50%, #685985 100%);
-  color: rgba(255, 255, 255, 0.92);
+  color: rgba(255, 255, 255, 0.94);
 }
 .mova-sct-metal-obsidian {
   background: repeating-linear-gradient(90deg, rgba(255,255,255,0.03) 0 1px, transparent 1px 3px), linear-gradient(135deg, #3c3e3b 0%, #242623 50%, #151614 100%);
-  color: rgba(246, 246, 243, 0.92);
+  color: rgba(246, 246, 243, 0.94);
 }
 .mova-sct-card-top {
   display: flex;
@@ -750,8 +765,8 @@ const SCOPED_STYLES = `
   z-index: 2;
 }
 .mova-sct-chip {
-  width: 30px;
-  height: 22px;
+  width: 34px;
+  height: 24px;
   border-radius: 5px;
   background: linear-gradient(135deg, rgba(255, 255, 255, 0.45), rgba(0, 0, 0, 0.08));
   border: 1px solid rgba(255, 255, 255, 0.35);
@@ -759,7 +774,7 @@ const SCOPED_STYLES = `
 .mova-sct-card-num {
   position: relative;
   z-index: 2;
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 600;
   letter-spacing: 0.08em;
   font-variant-numeric: tabular-nums;
@@ -773,25 +788,25 @@ const SCOPED_STYLES = `
   z-index: 2;
 }
 .mova-sct-holder {
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  opacity: 0.72;
+  opacity: 0.74;
 }
 .mova-sct-brand {
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 800;
   font-style: italic;
 }
 .mova-sct-tap-pill {
   position: absolute;
-  right: 40px;
-  top: 15px;
+  right: 46px;
+  top: 17px;
   z-index: 4;
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 600;
-  padding: 3px 8px;
+  padding: 3.5px 9px;
   border-radius: 999px;
   background: rgba(20, 21, 19, 0.68);
   color: #ffffff;
@@ -799,31 +814,35 @@ const SCOPED_STYLES = `
 }
 .mova-sct-magstripe {
   width: 100%;
-  height: 30px;
+  height: 34px;
   background: #171816;
 }
 .mova-sct-sig {
-  margin: 0 18px;
-  height: 24px;
+  margin: 0 20px;
+  height: 26px;
   border-radius: 4px;
-  background: rgba(255, 255, 255, 0.8);
+  background: rgba(255, 255, 255, 0.82);
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  padding: 0 10px;
+  padding: 0 11px;
   color: #161715;
   font-family: var(--sct-mono);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
 .mova-sct-back-foot {
-  padding: 0 18px;
+  padding: 0 20px;
   display: flex;
   justify-content: space-between;
-  font-size: 9px;
-  opacity: 0.7;
+  font-size: 9.5px;
+  opacity: 0.72;
   letter-spacing: 0.06em;
 }
+
+/* =========================================================
+   SCREEN 3: SPATIAL DEPTH MODAL SHEET
+   ========================================================= */
 .mova-sct-modal-backdrop {
   position: absolute;
   inset: 0;
@@ -838,11 +857,12 @@ const SCOPED_STYLES = `
   left: 0;
   right: 0;
   bottom: 0;
-  height: 410px;
+  height: 416px;
   border-radius: 24px 24px 0 0;
-  background: #ffffff;
-  color: #141513;
-  padding: 10px 20px 24px;
+  background: var(--sct-sheet-bg);
+  color: var(--sct-ink);
+  border-top: 1px solid var(--sct-border);
+  padding: 10px 22px 20px;
   display: flex;
   flex-direction: column;
   transform: translateY(105%);
@@ -850,10 +870,10 @@ const SCOPED_STYLES = `
   box-sizing: border-box;
 }
 .mova-sct-grabber {
-  width: 38px;
+  width: 40px;
   height: 4px;
   border-radius: 999px;
-  background: rgba(20, 21, 19, 0.18);
+  background: var(--sct-border-strong);
   margin: 0 auto 12px;
 }
 .mova-sct-sheet-head {
@@ -864,22 +884,22 @@ const SCOPED_STYLES = `
 }
 .mova-sct-sheet-title {
   margin: 0;
-  font-size: 17px;
+  font-size: 18px;
   font-weight: 700;
-  color: #141513;
+  color: var(--sct-ink);
 }
 .mova-sct-sheet-sub {
   margin: 2px 0 0;
-  font-size: 11.5px;
-  color: #777a73;
+  font-size: 12px;
+  color: var(--sct-muted);
 }
 .mova-sct-sheet-close {
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   border-radius: 999px;
   border: 0;
-  background: #efefe9;
-  color: #141513;
+  background: var(--sct-surface-subtle);
+  color: var(--sct-ink);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -889,15 +909,15 @@ const SCOPED_STYLES = `
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 11px 12px;
-  border-radius: 12px;
-  background: #f5f5f2;
-  border: 1px solid rgba(20, 21, 19, 0.07);
+  padding: 12px 13px;
+  border-radius: 13px;
+  background: var(--sct-sheet-subcard);
+  border: 1px solid var(--sct-border);
   margin-bottom: 14px;
 }
 .mova-sct-mini-card {
-  width: 44px;
-  height: 28px;
+  width: 46px;
+  height: 30px;
   border-radius: 5px;
   border: 1px solid rgba(255, 255, 255, 0.35);
   flex-shrink: 0;
@@ -912,8 +932,8 @@ const SCOPED_STYLES = `
   align-items: center;
   justify-content: space-between;
   padding: 9px 0;
-  border-bottom: 1px solid rgba(20, 21, 19, 0.07);
-  font-size: 12px;
+  border-bottom: 1px solid var(--sct-border);
+  font-size: 12.5px;
 }
 .mova-sct-sheet-row:last-child {
   border-bottom: 0;
@@ -921,34 +941,42 @@ const SCOPED_STYLES = `
 }
 .mova-sct-pay-btn {
   width: 100%;
-  height: 44px;
-  border-radius: 11px;
+  height: 46px;
+  border-radius: 12px;
   border: 0;
-  background: #141513;
-  color: #ffffff;
+  background: var(--sct-cta-bg);
+  color: var(--sct-cta-fg);
   font-family: inherit;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
 }
 .mova-sct-pay-btn.is-done {
   background: #16794b;
+  color: #ffffff;
 }
 .mova-sct-drag-tip {
   text-align: center;
-  font-size: 10.5px;
-  color: #8b8e87;
+  font-size: 11px;
+  color: var(--sct-muted);
   margin-top: 8px;
 }
+
+/* Optional floating telemetry strip */
 .mova-sct-telemetry {
-  width: 316px;
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 72px;
+  z-index: 60;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 6px;
-  padding: 8px 10px;
-  border-radius: 10px;
+  padding: 7px 10px;
+  border-radius: 12px;
   background: var(--sct-surface);
-  border: 1px solid var(--sct-border);
+  border: 1px solid var(--sct-border-strong);
+  pointer-events: none;
   box-sizing: border-box;
 }
 .mova-sct-tel-cell {
@@ -957,13 +985,14 @@ const SCOPED_STYLES = `
   gap: 1px;
 }
 .mova-sct-tel-k {
-  font-size: 10px;
+  font-size: 9.5px;
   color: var(--sct-muted);
 }
 .mova-sct-tel-v {
   font-family: var(--sct-mono);
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 650;
+  color: var(--sct-ink);
   font-variant-numeric: tabular-nums;
 }
 .mova-sct-sr-only {
@@ -980,8 +1009,7 @@ const SCOPED_STYLES = `
 @media (prefers-reduced-motion: reduce) {
   .mova-sct-tier-title,
   .mova-sct-tier-price,
-  .mova-sct-dot,
-  .mova-sct-status {
+  .mova-sct-dot {
     transition: none !important;
   }
 }
@@ -1011,7 +1039,7 @@ export function SpatialCardTransition({
   timeScale = SPATIAL_CARD_DEFAULTS.timeScale,
   motionMode = SPATIAL_CARD_DEFAULTS.motionMode,
   theme = SPATIAL_CARD_DEFAULTS.theme,
-  showTelemetry,
+  showTelemetry = false,
   compact = false,
   reducedMotion,
   className,
@@ -1024,7 +1052,7 @@ export function SpatialCardTransition({
   const clampedDepthDim = clamp(depthDim, 0.1, 0.6);
   const clampedParallax = clamp(parallaxRatio, 0.1, 0.5);
   const clampedTimeScale = clamp(timeScale, 0.2, 1.5);
-  const renderTelemetry = showTelemetry ?? !compact;
+  const renderTelemetry = !compact && showTelemetry;
 
   const [uncontrolledOpen, setUncontrolledOpen] = React.useState(defaultOpen);
   const [uncontrolledIndex, setUncontrolledIndex] = React.useState(
@@ -1035,6 +1063,7 @@ export function SpatialCardTransition({
   const [swappingText, setSwappingText] = React.useState(false);
   const [announcement, setAnnouncement] = React.useState("");
   const [systemReducedMotion, setSystemReducedMotion] = React.useState(false);
+  const [viewportScale, setViewportScale] = React.useState(1);
 
   const isOpen = controlledOpen ?? uncontrolledOpen;
   const currentIndex = clamp(controlledIndex ?? uncontrolledIndex, 0, safeCards.length - 1);
@@ -1046,7 +1075,6 @@ export function SpatialCardTransition({
   const prevCard = safeCards[(currentIndex - 1 + safeCards.length) % safeCards.length];
   const nextCard = safeCards[(currentIndex + 1) % safeCards.length];
 
-  // Physics springs stored in refs for 60/120fps direct DOM transforms without React re-renders
   const springsRef = React.useRef({
     openP: createSpring(isOpen ? 1 : 0, clampedK, clampedC),
     modalP: createSpring(isModalOpen ? 1 : 0, clampedK + 40, clampedC + 3),
@@ -1090,8 +1118,7 @@ export function SpatialCardTransition({
     isInstant,
   };
 
-  // DOM refs
-  const statusRef = React.useRef<HTMLDivElement>(null);
+  const viewportRef = React.useRef<HTMLDivElement>(null);
   const homeRef = React.useRef<HTMLDivElement>(null);
   const homeHeadRef = React.useRef<HTMLDivElement>(null);
   const homeBalRef = React.useRef<HTMLDivElement>(null);
@@ -1124,6 +1151,23 @@ export function SpatialCardTransition({
   const telScaleRef = React.useRef<HTMLSpanElement>(null);
   const telParallaxRef = React.useRef<HTMLSpanElement>(null);
 
+  // Proportionally fit frameless 366x618 canvas to any mobile viewport width without distortion
+  React.useEffect(() => {
+    if (compact || typeof window === "undefined") return;
+    const node = viewportRef.current;
+    if (!node || typeof ResizeObserver === "undefined") return;
+    const update = () => {
+      const w = node.clientWidth;
+      if (w > 0) {
+        setViewportScale(clamp(w / BASE_W, 0.72, 1.07));
+      }
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(node);
+    return () => ro.disconnect();
+  }, [compact]);
+
   const setOpenState = React.useCallback(
     (next: boolean, msg?: string) => {
       if (controlledOpen === undefined) setUncontrolledOpen(next);
@@ -1154,8 +1198,8 @@ export function SpatialCardTransition({
       const s = springsRef.current;
       if (!configRef.current.isInstant) {
         s.flipDeg.target += dir * 360;
-        s.slideX.x = dir * 54;
-        s.slideX.v = -dir * 115;
+        s.slideX.x = dir * 60;
+        s.slideX.v = -dir * 125;
         s.slideX.target = 0;
         setSwappingText(true);
         const swapDelay = Math.round(130 / configRef.current.clampedTimeScale);
@@ -1176,7 +1220,6 @@ export function SpatialCardTransition({
     [controlledIndex, currentIndex, isOpen, onActiveIndexChange, safeCards, setModalState, setOpenState],
   );
 
-  // Sync controlled props into spring targets
   React.useEffect(() => {
     const s = springsRef.current;
     s.openP.k = clampedK;
@@ -1203,7 +1246,6 @@ export function SpatialCardTransition({
     }
   }, [clampedK, clampedC, isInstant, isModalOpen, isOpen]);
 
-  // Listen to prefers-reduced-motion on client
   React.useEffect(() => {
     if (typeof window === "undefined" || !window.matchMedia) return;
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -1213,7 +1255,6 @@ export function SpatialCardTransition({
     return () => mq.removeEventListener("change", onChange);
   }, []);
 
-  // Keyboard Escape handler
   React.useEffect(() => {
     if (typeof window === "undefined") return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -1228,7 +1269,6 @@ export function SpatialCardTransition({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [isModalOpen, isOpen, setModalState, setOpenState]);
 
-  // Main requestAnimationFrame spring simulation loop
   React.useEffect(() => {
     if (typeof window === "undefined") return;
     let rafId = 0;
@@ -1269,13 +1309,9 @@ export function SpatialCardTransition({
       const mpC = clamp(s.modalP.x, 0, 1);
       const sp = clamp(s.swipeP.x, 0, 1);
 
-      if (statusRef.current) {
-        statusRef.current.classList.toggle("is-dark-ink", opC > 0.45 && sp < 0.55 && mpC < 0.55);
-      }
-
       // 1. Home screen & 0.3x Parallax
       if (sp > 0.001) {
-        const shift = cfg.isInstant ? 0 : -298 * cfg.clampedParallax * (1 - sp);
+        const shift = cfg.isInstant ? 0 : -BASE_W * cfg.clampedParallax * (1 - sp);
         if (homeRef.current) homeRef.current.style.transform = `translate3d(${shift.toFixed(2)}px, 0, 0)`;
         if (homeRestRef.current) homeRestRef.current.style.opacity = "1";
         if (homeHeadRef.current) {
@@ -1323,7 +1359,7 @@ export function SpatialCardTransition({
       }
 
       // 2. Picker screen & Spatial Depth
-      const pickerX = sp * 298;
+      const pickerX = sp * BASE_W;
       const dScale = cfg.isInstant ? 1 : 1 - (1 - cfg.clampedDepthScale) * mpC;
       const dY = cfg.isInstant ? 0 : 10 * mpC;
       const dRad = cfg.isInstant ? 0 : 20 * mpC;
@@ -1359,11 +1395,11 @@ export function SpatialCardTransition({
       if (peekLeftRef.current) peekLeftRef.current.style.opacity = peekOp.toFixed(3);
       if (peekRightRef.current) peekRightRef.current.style.opacity = peekOp.toFixed(3);
 
-      // 3. Shared Hero Card + 3D Flip + Stationary Ground Shadow
-      const cardX = 20 + s.slideX.x + pickerX;
-      const cardY = 176 + 72 * op + dY * opC;
+      // 3. Shared Hero Card + 3D Flip + Independent Ground Contact Shadow
+      const cardX = HOME_CARD_X + (PICKER_CARD_X - HOME_CARD_X) * op + s.slideX.x + pickerX;
+      const cardY = HOME_CARD_Y + (PICKER_CARD_Y - HOME_CARD_Y) * op + dY * opC;
       const rotZ = cfg.isInstant ? (opC > 0.5 ? 90 : 0) : 90 * op;
-      const cardScale = (1 + 0.21 * op) * (1 - (1 - dScale) * opC);
+      const cardScale = (1 + 0.14 * op) * (1 - (1 - dScale) * opC);
       const flipAngle = cfg.isInstant ? 0 : s.flipDeg.x;
 
       if (cardAnchorRef.current) {
@@ -1397,7 +1433,7 @@ export function SpatialCardTransition({
         modalSheetRef.current.style.transform = `translate3d(0, ${((1 - mp) * 105).toFixed(2)}%, 0)`;
       }
 
-      // 5. Telemetry readout
+      // 5. Optional Live Telemetry
       if (telRotateRef.current) telRotateRef.current.textContent = `${rotZ.toFixed(1)}°`;
       if (telFlipRef.current) telFlipRef.current.textContent = `${((Math.round(flipAngle) % 360) + 360) % 360}°`;
       if (telScaleRef.current) telScaleRef.current.textContent = `${dScale.toFixed(2)}×`;
@@ -1414,68 +1450,71 @@ export function SpatialCardTransition({
     ? { background: activeCard.customSurface }
     : undefined;
 
+  const canvasScaleStyle: React.CSSProperties | undefined = !compact
+    ? { transform: `scale(${viewportScale.toFixed(4)})` }
+    : undefined;
+
+  const viewportHeightStyle: React.CSSProperties | undefined = !compact
+    ? { height: `${Math.round(BASE_H * viewportScale)}px` }
+    : undefined;
+
   return (
     <div
       className={["mova-sct-root", compact ? "is-compact" : "", className ?? ""].filter(Boolean).join(" ")}
       data-theme={theme}
       data-motion-mode={motionMode}
+      data-frameless="true"
       style={style}
     >
       <style>{SCOPED_STYLES}</style>
 
-      <div className="mova-sct-stage-wrap">
-        <div className="mova-sct-phone">
-          <div className="mova-sct-screen">
-            <div className="mova-sct-status" ref={statusRef} aria-hidden="true">
-              <span>9:41</span>
-              <span>5G · 100%</span>
-            </div>
-            <div className="mova-sct-island" aria-hidden="true" />
-
-            {/* SCREEN 1: HOME WALLET */}
-            <div className="mova-sct-home" ref={homeRef}>
-              <div className="mova-sct-home-top">
-                <div className="mova-sct-home-head" ref={homeHeadRef}>
-                  <span className="mova-sct-greeting">{greeting}</span>
-                  <button
-                    type="button"
-                    className="mova-sct-circle-btn"
-                    aria-label="Inspect cards"
-                    onClick={() => setOpenState(true, `Expanded ${activeCard.name} card`)}
-                  >
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round">
-                      <path d="M12 5v14M5 12h14" />
-                    </svg>
-                  </button>
-                </div>
-                <div ref={homeBalRef}>
-                  <div className="mova-sct-balance-label">{balanceLabel}</div>
-                  <div className="mova-sct-balance-val">{balance}</div>
-                </div>
-              </div>
-
-              {/* Resting card shown underneath during Parallax Edge Swipe Back */}
-              <div className="mova-sct-rest-card" ref={homeRestRef} aria-hidden="true">
-                <div
-                  className={`mova-sct-face mova-sct-front ${finishClass(activeCard.finish)}`}
-                  style={{ position: "relative", width: "100%", height: "100%", ...cardSurfaceStyle }}
+      <div className="mova-sct-viewport" ref={viewportRef} style={viewportHeightStyle}>
+        <div className="mova-sct-canvas" style={canvasScaleStyle}>
+          {/* SCREEN 1: WALLET HOME */}
+          <div className="mova-sct-home" ref={homeRef}>
+            <div className="mova-sct-home-head" ref={homeHeadRef}>
+              <span className="mova-sct-greeting">{greeting}</span>
+              <div className="mova-sct-head-actions">
+                <button
+                  type="button"
+                  className="mova-sct-circle-btn"
+                  aria-label="Inspect cards"
+                  onClick={() => setOpenState(true, `Expanded ${activeCard.name} card`)}
                 >
-                  <div className="mova-sct-card-top">
-                    <div className="mova-sct-chip" />
-                  </div>
-                  <div className="mova-sct-card-num">{activeCard.number ?? "4514 •••• 9385"}</div>
-                  <div className="mova-sct-card-bot">
-                    <div className="mova-sct-holder">{activeCard.holder ?? "ALEX MORGAN"}</div>
-                    <div className="mova-sct-brand">{activeCard.brand ?? "VISA"}</div>
-                  </div>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round">
+                    <path d="M12 5v14M5 12h14" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <div ref={homeBalRef}>
+              <div className="mova-sct-balance-label">{balanceLabel}</div>
+              <div className="mova-sct-balance-val">{balance}</div>
+            </div>
+
+            {/* Resting horizontal card shown underneath during Parallax Edge Swipe Back */}
+            <div className="mova-sct-rest-card" ref={homeRestRef} aria-hidden="true">
+              <div
+                className={`mova-sct-face mova-sct-front ${finishClass(activeCard.finish)}`}
+                style={{ position: "relative", width: "100%", height: "100%", ...cardSurfaceStyle }}
+              >
+                <div className="mova-sct-card-top">
+                  <div className="mova-sct-chip" />
+                </div>
+                <div className="mova-sct-card-num">{activeCard.number ?? "4514 •••• 9385"}</div>
+                <div className="mova-sct-card-bot">
+                  <div className="mova-sct-holder">{activeCard.holder ?? "ALEX MORGAN"}</div>
+                  <div className="mova-sct-brand">{activeCard.brand ?? "VISA"}</div>
                 </div>
               </div>
+            </div>
 
-              <div className="mova-sct-activity" ref={homeActRef}>
-                <div className="mova-sct-act-head">
-                  <span>Recent transactions</span>
-                  <span className="mova-sct-act-more">See all</span>
-                </div>
+            <div className="mova-sct-activity" ref={homeActRef}>
+              <div className="mova-sct-act-head">
+                <span>Recent transactions</span>
+                <span className="mova-sct-act-more">See all</span>
+              </div>
+              <div className="mova-sct-tx-card">
                 {transactions.map((tx) => (
                   <div className="mova-sct-tx-row" key={tx.id}>
                     <div className="mova-sct-tx-left">
@@ -1491,395 +1530,393 @@ export function SpatialCardTransition({
                   </div>
                 ))}
               </div>
-
-              <div className="mova-sct-dock" ref={homeDockRef} aria-label="Wallet navigation">
-                <button type="button" className="mova-sct-dock-btn is-active" aria-label="Home">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-                  </svg>
-                </button>
-                <button
-                  type="button"
-                  className="mova-sct-dock-btn"
-                  aria-label="Cards"
-                  onClick={() => setOpenState(true, `Expanded ${activeCard.name} card`)}
-                >
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                    <rect width="20" height="14" x="2" y="5" rx="2" />
-                    <line x1="2" x2="22" y1="10" y2="10" />
-                  </svg>
-                </button>
-              </div>
             </div>
 
-            <div className="mova-sct-home-scrim" ref={homeScrimRef} aria-hidden="true" />
-
-            {/* SCREEN 2: CARD PICKER */}
-            <div className="mova-sct-picker-shell" ref={pickerShellRef}>
-              <div
-                className="mova-sct-picker"
-                ref={pickerRef}
-                onPointerDown={(e) => {
-                  const target = e.target as HTMLElement;
-                  if (target.closest("button")) return;
-                  const s = springsRef.current;
-                  if (s.openP.x < 0.8 || s.modalP.x > 0.08) return;
-                  const rect = e.currentTarget.getBoundingClientRect();
-                  if (e.clientX - rect.left < 96) {
-                    e.currentTarget.setPointerCapture(e.pointerId);
-                    gestureRef.current.dragSwipe = true;
-                    gestureRef.current.swipeStartX = e.clientX;
-                    gestureRef.current.swipeLastX = e.clientX;
-                    gestureRef.current.swipeVelX = 0;
-                  }
-                }}
-                onPointerMove={(e) => {
-                  const g = gestureRef.current;
-                  if (!g.dragSwipe) return;
-                  const dx = Math.max(0, e.clientX - g.swipeStartX);
-                  g.swipeVelX = e.clientX - g.swipeLastX;
-                  g.swipeLastX = e.clientX;
-                  const p = clamp(dx / 298, 0, 1);
-                  springsRef.current.swipeP.x = p;
-                  springsRef.current.swipeP.target = p;
-                  springsRef.current.swipeP.v = 0;
-                }}
-                onPointerUp={() => {
-                  const g = gestureRef.current;
-                  if (!g.dragSwipe) return;
-                  g.dragSwipe = false;
-                  const sp = springsRef.current.swipeP;
-                  if (sp.x > 0.34 || g.swipeVelX > 7) {
-                    sp.target = 1;
-                    sp.v = Math.max(2.2, g.swipeVelX * 0.25);
-                  } else {
-                    sp.target = 0;
-                    sp.v = -1.2;
-                  }
-                }}
+            <div className="mova-sct-dock" ref={homeDockRef} aria-label="Wallet navigation">
+              <button type="button" className="mova-sct-dock-btn is-active" aria-label="Home">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                className="mova-sct-dock-btn"
+                aria-label="Cards"
+                onClick={() => setOpenState(true, `Expanded ${activeCard.name} card`)}
               >
-                <div className="mova-sct-edge-shadow" ref={edgeShadowRef} aria-hidden="true" />
-
-                <div className="mova-sct-picker-top" ref={pickerTopRef}>
-                  <div className="mova-sct-picker-nav">
-                    <button
-                      type="button"
-                      className="mova-sct-back-btn"
-                      onClick={() => setOpenState(false, "Returned to wallet home")}
-                    >
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="m15 18-6-6 6-6" />
-                      </svg>
-                      <span>Back</span>
-                    </button>
-                    <span className="mova-sct-swipe-hint">Swipe edge to go back</span>
-                  </div>
-                  <div className={`mova-sct-tier-title${swappingText ? " is-swapping" : ""}`}>{activeCard.name}</div>
-                  <div className={`mova-sct-tier-price${swappingText ? " is-swapping" : ""}`}>{activeCard.priceLabel}</div>
-                </div>
-
-                <div className="mova-sct-carousel">
-                  {safeCards.length > 1 && (
-                    <>
-                      <button
-                        type="button"
-                        ref={peekLeftRef}
-                        className={`mova-sct-peek mova-sct-peek-left ${finishClass(prevCard.finish)}`}
-                        aria-label={`Previous card: ${prevCard.name}`}
-                        onClick={() => switchCardBy(-1)}
-                      />
-                      <button
-                        type="button"
-                        ref={peekRightRef}
-                        className={`mova-sct-peek mova-sct-peek-right ${finishClass(nextCard.finish)}`}
-                        aria-label={`Next card: ${nextCard.name}`}
-                        onClick={() => switchCardBy(1)}
-                      />
-                    </>
-                  )}
-                  <div className="mova-sct-ground-shadow" ref={shadowRef} aria-hidden="true" />
-                </div>
-
-                <div className="mova-sct-picker-bottom" ref={pickerBotRef}>
-                  <div className="mova-sct-dots" role="tablist" aria-label="Select card tier">
-                    {safeCards.map((c, idx) => (
-                      <button
-                        key={c.id}
-                        type="button"
-                        role="tab"
-                        aria-selected={idx === currentIndex}
-                        aria-label={c.name}
-                        className={`mova-sct-dot${idx === currentIndex ? " is-active" : ""}`}
-                        onClick={() => {
-                          if (idx !== currentIndex) switchCardBy(idx > currentIndex ? 1 : -1);
-                        }}
-                      />
-                    ))}
-                  </div>
-                  <button
-                    type="button"
-                    className="mova-sct-cta"
-                    onClick={() => {
-                      setConfirmed(false);
-                      setModalState(true, `Opened confirmation sheet for ${activeCard.name}`);
-                    }}
-                  >
-                    Choose {activeCard.name}
-                  </button>
-                </div>
-
-                <div className="mova-sct-edge-zone" aria-hidden="true">
-                  <div className="mova-sct-edge-pill" />
-                </div>
-                <div className="mova-sct-picker-dim" ref={pickerDimRef} aria-hidden="true" />
-              </div>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                  <rect width="20" height="14" x="2" y="5" rx="2" />
+                  <line x1="2" x2="22" y1="10" y2="10" />
+                </svg>
+              </button>
             </div>
+          </div>
 
-            {/* SHARED HERO CARD (Persistent across Home <-> Picker) */}
+          <div className="mova-sct-home-scrim" ref={homeScrimRef} aria-hidden="true" />
+
+          {/* SCREEN 2: CARD PICKER */}
+          <div className="mova-sct-picker-shell" ref={pickerShellRef}>
             <div
-              className="mova-sct-card-anchor"
-              ref={cardAnchorRef}
-              role="button"
-              tabIndex={0}
-              aria-label={
-                isOpen
-                  ? `${activeCard.name} card. Press Enter or arrow keys to flip to next tier.`
-                  : `${activeCard.name} card. Press Enter to expand card picker.`
-              }
+              className="mova-sct-picker"
+              ref={pickerRef}
               onPointerDown={(e) => {
-                if (springsRef.current.modalP.target > 0.5) return;
-                e.currentTarget.setPointerCapture(e.pointerId);
-                gestureRef.current.dragCard = true;
-                gestureRef.current.cardStartX = e.clientX;
-                gestureRef.current.cardDeltaX = 0;
-                gestureRef.current.cardMoved = false;
+                const target = e.target as HTMLElement;
+                if (target.closest("button")) return;
+                const s = springsRef.current;
+                if (s.openP.x < 0.8 || s.modalP.x > 0.08) return;
+                const rect = e.currentTarget.getBoundingClientRect();
+                if (e.clientX - rect.left < 110) {
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  gestureRef.current.dragSwipe = true;
+                  gestureRef.current.swipeStartX = e.clientX;
+                  gestureRef.current.swipeLastX = e.clientX;
+                  gestureRef.current.swipeVelX = 0;
+                }
               }}
               onPointerMove={(e) => {
                 const g = gestureRef.current;
-                if (!g.dragCard) return;
-                const dx = e.clientX - g.cardStartX;
-                if (Math.abs(dx) > 6) g.cardMoved = true;
-                const s = springsRef.current;
-                if (s.openP.x > 0.65 && s.modalP.x < 0.1) {
-                  g.cardDeltaX = dx;
-                  s.slideX.x = dx * 0.42;
-                  s.slideX.target = 0;
-                  if (!configRef.current.isInstant) {
-                    s.flipDeg.x = s.flipDeg.target + dx * 0.25;
-                  }
-                }
+                if (!g.dragSwipe) return;
+                const dx = Math.max(0, e.clientX - g.swipeStartX);
+                g.swipeVelX = e.clientX - g.swipeLastX;
+                g.swipeLastX = e.clientX;
+                const p = clamp(dx / BASE_W, 0, 1);
+                springsRef.current.swipeP.x = p;
+                springsRef.current.swipeP.target = p;
+                springsRef.current.swipeP.v = 0;
               }}
               onPointerUp={() => {
                 const g = gestureRef.current;
-                if (!g.dragCard) return;
-                g.dragCard = false;
-                if (!g.cardMoved) {
-                  if (!isOpen) setOpenState(true, `Expanded ${activeCard.name} card`);
-                  else switchCardBy(1);
-                } else if (springsRef.current.openP.x > 0.65) {
-                  if (g.cardDeltaX < -36) switchCardBy(1);
-                  else if (g.cardDeltaX > 36) switchCardBy(-1);
-                  else springsRef.current.slideX.target = 0;
-                }
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  if (!isOpen) setOpenState(true, `Expanded ${activeCard.name} card`);
-                  else switchCardBy(1);
-                } else if (isOpen && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {
-                  e.preventDefault();
-                  switchCardBy(e.key === "ArrowRight" ? 1 : -1);
+                if (!g.dragSwipe) return;
+                g.dragSwipe = false;
+                const sp = springsRef.current.swipeP;
+                if (sp.x > 0.34 || g.swipeVelX > 7) {
+                  sp.target = 1;
+                  sp.v = Math.max(2.2, g.swipeVelX * 0.25);
+                } else {
+                  sp.target = 0;
+                  sp.v = -1.2;
                 }
               }}
             >
-              <div className="mova-sct-card-3d" ref={card3dRef}>
-                <div
-                  className={`mova-sct-face mova-sct-front ${finishClass(activeCard.finish)}`}
-                  style={cardSurfaceStyle}
-                >
-                  <div className="mova-sct-card-dim" ref={cardDimRef} aria-hidden="true" />
-                  <div className="mova-sct-sheen" ref={cardSheenRef} aria-hidden="true" />
-                  <div className="mova-sct-tap-pill" ref={tapPillRef}>Tap to inspect</div>
-                  <div className="mova-sct-card-top">
-                    <div className="mova-sct-chip" />
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" style={{ opacity: 0.75 }} aria-hidden="true">
-                      <path d="M8.5 16.5a5 5 0 0 1 0-9" />
-                      <path d="M12 19a9 9 0 0 1 0-14" />
-                      <path d="M5 14a2 2 0 0 1 0-4" />
-                    </svg>
-                  </div>
-                  <div className="mova-sct-card-num">{activeCard.number ?? "4514 •••• 9385"}</div>
-                  <div className="mova-sct-card-bot">
-                    <div className="mova-sct-holder">{activeCard.holder ?? "ALEX MORGAN"}</div>
-                    <div className="mova-sct-brand">{activeCard.brand ?? "VISA"}</div>
-                  </div>
-                </div>
-                <div
-                  className={`mova-sct-face mova-sct-back ${finishClass(activeCard.finish)}`}
-                  style={cardSurfaceStyle}
-                  aria-hidden="true"
-                >
-                  <div className="mova-sct-magstripe" />
-                  <div className="mova-sct-sig">CVV {activeCard.cvv ?? "842"}</div>
-                  <div className="mova-sct-back-foot">
-                    <span>METAL EDITION</span>
-                    <span>24/7 CONCIERGE</span>
-                  </div>
-                </div>
-              </div>
-            </div>
+              <div className="mova-sct-edge-shadow" ref={edgeShadowRef} aria-hidden="true" />
 
-            {/* SCREEN 3: SPATIAL DEPTH MODAL SHEET */}
-            <div
-              className="mova-sct-modal-backdrop"
-              ref={modalBackdropRef}
-              aria-hidden={!isModalOpen}
-              onClick={(e) => {
-                if (e.target === e.currentTarget) {
-                  setModalState(false, "Confirmation sheet dismissed");
-                }
-              }}
-            >
-              <div
-                className="mova-sct-sheet"
-                ref={modalSheetRef}
-                role="dialog"
-                aria-modal="true"
-                aria-label={`Confirm ${activeCard.name}`}
-                onPointerDown={(e) => {
-                  if ((e.target as HTMLElement).closest("button")) return;
-                  e.currentTarget.setPointerCapture(e.pointerId);
-                  gestureRef.current.dragModal = true;
-                  gestureRef.current.modalStartY = e.clientY;
-                  gestureRef.current.modalLastY = e.clientY;
-                  gestureRef.current.modalStartP = springsRef.current.modalP.x;
-                  gestureRef.current.modalVelY = 0;
-                }}
-                onPointerMove={(e) => {
-                  const g = gestureRef.current;
-                  if (!g.dragModal) return;
-                  const dy = e.clientY - g.modalStartY;
-                  g.modalVelY = e.clientY - g.modalLastY;
-                  g.modalLastY = e.clientY;
-                  const rawP = g.modalStartP - dy / 350;
-                  const nextP = rawP > 1 ? 1 + (rawP - 1) * 0.16 : Math.max(0, rawP);
-                  springsRef.current.modalP.x = nextP;
-                  springsRef.current.modalP.target = nextP;
-                  springsRef.current.modalP.v = 0;
-                }}
-                onPointerUp={() => {
-                  const g = gestureRef.current;
-                  if (!g.dragModal) return;
-                  g.dragModal = false;
-                  const mp = springsRef.current.modalP;
-                  if (mp.x < 0.68 || g.modalVelY > 8) {
-                    mp.target = 0;
-                    mp.v = -Math.max(1.5, g.modalVelY * 0.28);
-                    setModalState(false, "Confirmation sheet dismissed");
-                  } else {
-                    mp.target = 1;
-                    mp.v = 0;
-                  }
-                }}
-              >
-                <div className="mova-sct-grabber" aria-hidden="true" />
-                <div className="mova-sct-sheet-head">
-                  <div>
-                    <h3 className="mova-sct-sheet-title">Confirm {activeCard.name}</h3>
-                    <p className="mova-sct-sheet-sub">Review your membership summary</p>
-                  </div>
+              <div className="mova-sct-picker-top" ref={pickerTopRef}>
+                <div className="mova-sct-picker-nav">
                   <button
                     type="button"
-                    className="mova-sct-sheet-close"
-                    aria-label="Close confirmation sheet"
-                    onClick={() => setModalState(false, "Confirmation sheet dismissed")}
+                    className="mova-sct-back-btn"
+                    onClick={() => setOpenState(false, "Returned to wallet home")}
                   >
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
-                      <path d="M18 6 6 18M6 6l12 12" />
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="m15 18-6-6 6-6" />
                     </svg>
+                    <span>Back</span>
                   </button>
+                  <span className="mova-sct-swipe-hint">Swipe edge to go back</span>
                 </div>
+                <div className={`mova-sct-tier-title${swappingText ? " is-swapping" : ""}`}>{activeCard.name}</div>
+                <div className={`mova-sct-tier-price${swappingText ? " is-swapping" : ""}`}>{activeCard.priceLabel}</div>
+              </div>
 
-                <div className="mova-sct-summary">
-                  <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                    <div
-                      className={`mova-sct-mini-card ${finishClass(activeCard.finish)}`}
-                      style={cardSurfaceStyle}
+              <div className="mova-sct-carousel">
+                {safeCards.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      ref={peekLeftRef}
+                      className={`mova-sct-peek mova-sct-peek-left ${finishClass(prevCard.finish)}`}
+                      aria-label={`Previous card: ${prevCard.name}`}
+                      onClick={() => switchCardBy(-1)}
                     />
-                    <div>
-                      <div style={{ fontSize: 12.5, fontWeight: 650 }}>
-                        {activeCard.brand ?? "VISA"} {activeCard.name}
-                      </div>
-                      <div style={{ fontSize: 10.5, color: "#777a73" }}>
-                        {activeCard.subtitle ?? "Brushed metal · Instant virtual"}
-                      </div>
-                    </div>
-                  </div>
-                  <div style={{ fontSize: 14, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>
-                    {activeCard.shortPrice}
-                  </div>
-                </div>
+                    <button
+                      type="button"
+                      ref={peekRightRef}
+                      className={`mova-sct-peek mova-sct-peek-right ${finishClass(nextCard.finish)}`}
+                      aria-label={`Next card: ${nextCard.name}`}
+                      onClick={() => switchCardBy(1)}
+                    />
+                  </>
+                )}
+                <div className="mova-sct-ground-shadow" ref={shadowRef} aria-hidden="true" />
+              </div>
 
-                <div className="mova-sct-sheet-rows">
-                  <div className="mova-sct-sheet-row">
-                    <span style={{ color: "#777a73" }}>Pay with</span>
-                    <strong>Available balance ({balance})</strong>
-                  </div>
-                  <div className="mova-sct-sheet-row">
-                    <span style={{ color: "#777a73" }}>Card delivery</span>
-                    <strong style={{ color: "#16794b" }}>Express · Free</strong>
-                  </div>
-                  <div className="mova-sct-sheet-row">
-                    <span style={{ color: "#777a73" }}>Total due today</span>
-                    <strong>{activeCard.feeAmount}</strong>
-                  </div>
+              <div className="mova-sct-picker-bottom" ref={pickerBotRef}>
+                <div className="mova-sct-dots" role="tablist" aria-label="Select card tier">
+                  {safeCards.map((c, idx) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={idx === currentIndex}
+                      aria-label={c.name}
+                      className={`mova-sct-dot${idx === currentIndex ? " is-active" : ""}`}
+                      onClick={() => {
+                        if (idx !== currentIndex) switchCardBy(idx > currentIndex ? 1 : -1);
+                      }}
+                    />
+                  ))}
                 </div>
-
                 <button
                   type="button"
-                  className={`mova-sct-pay-btn${confirmed ? " is-done" : ""}`}
+                  className="mova-sct-cta"
                   onClick={() => {
-                    setConfirmed(true);
-                    onConfirm?.(activeCard, currentIndex);
-                    setAnnouncement(`Confirmed ${activeCard.name} plan`);
-                    window.setTimeout(() => {
-                      setModalState(false);
-                      setConfirmed(false);
-                    }, Math.round(700 / clampedTimeScale));
+                    setConfirmed(false);
+                    setModalState(true, `Opened confirmation sheet for ${activeCard.name}`);
                   }}
                 >
-                  {confirmed ? "Confirmed" : `Pay ${activeCard.feeAmount}`}
+                  Choose {activeCard.name}
                 </button>
-                <div className="mova-sct-drag-tip">Drag sheet downward to test 1:1 depth scale</div>
+              </div>
+
+              <div className="mova-sct-edge-zone" aria-hidden="true">
+                <div className="mova-sct-edge-pill" />
+              </div>
+              <div className="mova-sct-picker-dim" ref={pickerDimRef} aria-hidden="true" />
+            </div>
+          </div>
+
+          {/* SHARED HERO CARD (Persistent across Home <-> Picker) */}
+          <div
+            className="mova-sct-card-anchor"
+            ref={cardAnchorRef}
+            role="button"
+            tabIndex={0}
+            aria-label={
+              isOpen
+                ? `${activeCard.name} card. Press Enter or arrow keys to flip to next tier.`
+                : `${activeCard.name} card. Press Enter to expand card picker.`
+            }
+            onPointerDown={(e) => {
+              if (springsRef.current.modalP.target > 0.5) return;
+              e.currentTarget.setPointerCapture(e.pointerId);
+              gestureRef.current.dragCard = true;
+              gestureRef.current.cardStartX = e.clientX;
+              gestureRef.current.cardDeltaX = 0;
+              gestureRef.current.cardMoved = false;
+            }}
+            onPointerMove={(e) => {
+              const g = gestureRef.current;
+              if (!g.dragCard) return;
+              const dx = e.clientX - g.cardStartX;
+              if (Math.abs(dx) > 6) g.cardMoved = true;
+              const s = springsRef.current;
+              if (s.openP.x > 0.65 && s.modalP.x < 0.1) {
+                g.cardDeltaX = dx;
+                s.slideX.x = dx * 0.42;
+                s.slideX.target = 0;
+                if (!configRef.current.isInstant) {
+                  s.flipDeg.x = s.flipDeg.target + dx * 0.25;
+                }
+              }
+            }}
+            onPointerUp={() => {
+              const g = gestureRef.current;
+              if (!g.dragCard) return;
+              g.dragCard = false;
+              if (!g.cardMoved) {
+                if (!isOpen) setOpenState(true, `Expanded ${activeCard.name} card`);
+                else switchCardBy(1);
+              } else if (springsRef.current.openP.x > 0.65) {
+                if (g.cardDeltaX < -36) switchCardBy(1);
+                else if (g.cardDeltaX > 36) switchCardBy(-1);
+                else springsRef.current.slideX.target = 0;
+              }
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                if (!isOpen) setOpenState(true, `Expanded ${activeCard.name} card`);
+                else switchCardBy(1);
+              } else if (isOpen && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {
+                e.preventDefault();
+                switchCardBy(e.key === "ArrowRight" ? 1 : -1);
+              }
+            }}
+          >
+            <div className="mova-sct-card-3d" ref={card3dRef}>
+              <div
+                className={`mova-sct-face mova-sct-front ${finishClass(activeCard.finish)}`}
+                style={cardSurfaceStyle}
+              >
+                <div className="mova-sct-card-dim" ref={cardDimRef} aria-hidden="true" />
+                <div className="mova-sct-sheen" ref={cardSheenRef} aria-hidden="true" />
+                <div className="mova-sct-tap-pill" ref={tapPillRef}>Tap to inspect</div>
+                <div className="mova-sct-card-top">
+                  <div className="mova-sct-chip" />
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" style={{ opacity: 0.75 }} aria-hidden="true">
+                    <path d="M8.5 16.5a5 5 0 0 1 0-9" />
+                    <path d="M12 19a9 9 0 0 1 0-14" />
+                    <path d="M5 14a2 2 0 0 1 0-4" />
+                  </svg>
+                </div>
+                <div className="mova-sct-card-num">{activeCard.number ?? "4514 •••• 9385"}</div>
+                <div className="mova-sct-card-bot">
+                  <div className="mova-sct-holder">{activeCard.holder ?? "ALEX MORGAN"}</div>
+                  <div className="mova-sct-brand">{activeCard.brand ?? "VISA"}</div>
+                </div>
+              </div>
+              <div
+                className={`mova-sct-face mova-sct-back ${finishClass(activeCard.finish)}`}
+                style={cardSurfaceStyle}
+                aria-hidden="true"
+              >
+                <div className="mova-sct-magstripe" />
+                <div className="mova-sct-sig">CVV {activeCard.cvv ?? "842"}</div>
+                <div className="mova-sct-back-foot">
+                  <span>METAL EDITION</span>
+                  <span>24/7 CONCIERGE</span>
+                </div>
               </div>
             </div>
-
-            <div className="mova-sct-indicator" aria-hidden="true" />
           </div>
+
+          {/* SCREEN 3: SPATIAL DEPTH MODAL SHEET */}
+          <div
+            className="mova-sct-modal-backdrop"
+            ref={modalBackdropRef}
+            aria-hidden={!isModalOpen}
+            onClick={(e) => {
+              if (e.target === e.currentTarget) {
+                setModalState(false, "Confirmation sheet dismissed");
+              }
+            }}
+          >
+            <div
+              className="mova-sct-sheet"
+              ref={modalSheetRef}
+              role="dialog"
+              aria-modal="true"
+              aria-label={`Confirm ${activeCard.name}`}
+              onPointerDown={(e) => {
+                if ((e.target as HTMLElement).closest("button")) return;
+                e.currentTarget.setPointerCapture(e.pointerId);
+                gestureRef.current.dragModal = true;
+                gestureRef.current.modalStartY = e.clientY;
+                gestureRef.current.modalLastY = e.clientY;
+                gestureRef.current.modalStartP = springsRef.current.modalP.x;
+                gestureRef.current.modalVelY = 0;
+              }}
+              onPointerMove={(e) => {
+                const g = gestureRef.current;
+                if (!g.dragModal) return;
+                const dy = e.clientY - g.modalStartY;
+                g.modalVelY = e.clientY - g.modalLastY;
+                g.modalLastY = e.clientY;
+                const rawP = g.modalStartP - dy / 350;
+                const nextP = rawP > 1 ? 1 + (rawP - 1) * 0.16 : Math.max(0, rawP);
+                springsRef.current.modalP.x = nextP;
+                springsRef.current.modalP.target = nextP;
+                springsRef.current.modalP.v = 0;
+              }}
+              onPointerUp={() => {
+                const g = gestureRef.current;
+                if (!g.dragModal) return;
+                g.dragModal = false;
+                const mp = springsRef.current.modalP;
+                if (mp.x < 0.68 || g.modalVelY > 8) {
+                  mp.target = 0;
+                  mp.v = -Math.max(1.5, g.modalVelY * 0.28);
+                  setModalState(false, "Confirmation sheet dismissed");
+                } else {
+                  mp.target = 1;
+                  mp.v = 0;
+                }
+              }}
+            >
+              <div className="mova-sct-grabber" aria-hidden="true" />
+              <div className="mova-sct-sheet-head">
+                <div>
+                  <h3 className="mova-sct-sheet-title">Confirm {activeCard.name}</h3>
+                  <p className="mova-sct-sheet-sub">Review your membership summary</p>
+                </div>
+                <button
+                  type="button"
+                  className="mova-sct-sheet-close"
+                  aria-label="Close confirmation sheet"
+                  onClick={() => setModalState(false, "Confirmation sheet dismissed")}
+                >
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+                    <path d="M18 6 6 18M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+
+              <div className="mova-sct-summary">
+                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                  <div
+                    className={`mova-sct-mini-card ${finishClass(activeCard.finish)}`}
+                    style={cardSurfaceStyle}
+                  />
+                  <div>
+                    <div style={{ fontSize: 13, fontWeight: 650 }}>
+                      {activeCard.brand ?? "VISA"} {activeCard.name}
+                    </div>
+                    <div style={{ fontSize: 11, color: "var(--sct-muted)" }}>
+                      {activeCard.subtitle ?? "Brushed metal · Instant virtual"}
+                    </div>
+                  </div>
+                </div>
+                <div style={{ fontSize: 14.5, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>
+                  {activeCard.shortPrice}
+                </div>
+              </div>
+
+              <div className="mova-sct-sheet-rows">
+                <div className="mova-sct-sheet-row">
+                  <span style={{ color: "var(--sct-muted)" }}>Pay with</span>
+                  <strong>Available balance ({balance})</strong>
+                </div>
+                <div className="mova-sct-sheet-row">
+                  <span style={{ color: "var(--sct-muted)" }}>Card delivery</span>
+                  <strong style={{ color: "var(--sct-positive)" }}>Express · Free</strong>
+                </div>
+                <div className="mova-sct-sheet-row">
+                  <span style={{ color: "var(--sct-muted)" }}>Total due today</span>
+                  <strong>{activeCard.feeAmount}</strong>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                className={`mova-sct-pay-btn${confirmed ? " is-done" : ""}`}
+                onClick={() => {
+                  setConfirmed(true);
+                  onConfirm?.(activeCard, currentIndex);
+                  setAnnouncement(`Confirmed ${activeCard.name} plan`);
+                  window.setTimeout(() => {
+                    setModalState(false);
+                    setConfirmed(false);
+                  }, Math.round(700 / clampedTimeScale));
+                }}
+              >
+                {confirmed ? "Confirmed" : `Pay ${activeCard.feeAmount}`}
+              </button>
+              <div className="mova-sct-drag-tip">Drag sheet downward to test 1:1 depth scale</div>
+            </div>
+          </div>
+
+          {renderTelemetry && (
+            <div className="mova-sct-telemetry" aria-label="Live spring physics telemetry">
+              <div className="mova-sct-tel-cell">
+                <span className="mova-sct-tel-k">Morph</span>
+                <span className="mova-sct-tel-v" ref={telRotateRef}>0.0°</span>
+              </div>
+              <div className="mova-sct-tel-cell">
+                <span className="mova-sct-tel-k">Flip Y</span>
+                <span className="mova-sct-tel-v" ref={telFlipRef}>0°</span>
+              </div>
+              <div className="mova-sct-tel-cell">
+                <span className="mova-sct-tel-k">Depth</span>
+                <span className="mova-sct-tel-v" ref={telScaleRef}>1.00×</span>
+              </div>
+              <div className="mova-sct-tel-cell">
+                <span className="mova-sct-tel-k">Parallax</span>
+                <span className="mova-sct-tel-v" ref={telParallaxRef}>0%</span>
+              </div>
+            </div>
+          )}
         </div>
       </div>
-
-      {renderTelemetry && (
-        <div className="mova-sct-telemetry" aria-label="Live spring physics telemetry">
-          <div className="mova-sct-tel-cell">
-            <span className="mova-sct-tel-k">Morph</span>
-            <span className="mova-sct-tel-v" ref={telRotateRef}>0.0°</span>
-          </div>
-          <div className="mova-sct-tel-cell">
-            <span className="mova-sct-tel-k">Flip Y</span>
-            <span className="mova-sct-tel-v" ref={telFlipRef}>0°</span>
-          </div>
-          <div className="mova-sct-tel-cell">
-            <span className="mova-sct-tel-k">Depth</span>
-            <span className="mova-sct-tel-v" ref={telScaleRef}>1.00×</span>
-          </div>
-          <div className="mova-sct-tel-cell">
-            <span className="mova-sct-tel-k">Parallax</span>
-            <span className="mova-sct-tel-v" ref={telParallaxRef}>0%</span>
-          </div>
-        </div>
-      )}
 
       <div className="mova-sct-sr-only" role="status" aria-live="polite">
         {announcement}
