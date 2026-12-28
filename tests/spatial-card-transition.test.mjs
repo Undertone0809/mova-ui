@@ -13,7 +13,7 @@ import {
 
 const root = resolve('.');
 
-test('spatial-card-transition exposes public root exports, manifest metadata, and zero third-party deps', () => {
+test('spatial-card-transition exposes public root exports, manifest metadata, and zero fake phone chrome', () => {
   assert.equal(typeof SpatialCardTransition, 'function');
   assert.equal(SPATIAL_CARD_DEFAULTS.stiffness, 230);
   assert.equal(SPATIAL_CARD_DEFAULTS.damping, 25);
@@ -42,10 +42,12 @@ test('spatial-card-transition exposes public root exports, manifest metadata, an
   }
   assert.doesNotMatch(entry.content, /OpenBot|Zeeland|Foundria|rudder|undertone/i);
   assert.doesNotMatch(entry.content, /transition:\s*all|transition-all/i);
+  assert.doesNotMatch(entry.content, /mova-sct-island|mova-sct-status|9:41|5G · 100%/);
 });
 
-test('SpatialCardTransition renders accessible SSR markup, telemetry, compact mode, and reduced-motion styles', () => {
+test('SpatialCardTransition renders frameless mobile canvas, theme surfaces, optional telemetry, and reduced-motion styles', () => {
   const defaultHtml = renderToStaticMarkup(createElement(SpatialCardTransition));
+  assert.match(defaultHtml, /data-frameless="true"/);
   assert.match(defaultHtml, /data-theme="light"/);
   assert.match(defaultHtml, /data-motion-mode="spring"/);
   assert.match(defaultHtml, /Hello Alex/);
@@ -55,10 +57,17 @@ test('SpatialCardTransition renders accessible SSR markup, telemetry, compact mo
   assert.match(defaultHtml, /CVV 842/);
   assert.match(defaultHtml, /role="status" aria-live="polite"/);
   assert.match(defaultHtml, /prefers-reduced-motion: reduce/);
-  assert.match(defaultHtml, /class="mova-sct-telemetry"/);
+  assert.doesNotMatch(defaultHtml, /class="mova-sct-telemetry"/);
+  assert.doesNotMatch(defaultHtml, /9:41/);
+
+  const telemetryHtml = renderToStaticMarkup(
+    createElement(SpatialCardTransition, { theme: 'dark', showTelemetry: true }),
+  );
+  assert.match(telemetryHtml, /data-theme="dark"/);
+  assert.match(telemetryHtml, /class="mova-sct-telemetry"/);
 
   const compactHtml = renderToStaticMarkup(
-    createElement(SpatialCardTransition, { compact: true, theme: 'dark', motionMode: 'instant' }),
+    createElement(SpatialCardTransition, { compact: true, theme: 'dark', motionMode: 'instant', showTelemetry: true }),
   );
   assert.match(compactHtml, /is-compact/);
   assert.match(compactHtml, /data-theme="dark"/);
