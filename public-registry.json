@@ -260,6 +260,7 @@
     "ui/text/word-reveal.tsx",
     "ui/toggles/classic-toggle.json",
     "ui/transitions/image-lightbox-transition.tsx",
+    "ui/transitions/metric-card-transition.tsx",
     "ui/transitions/page-transition.tsx",
     "ui/transitions/spatial-card-transition.tsx",
     "ui/transitions/theme-reveal-transition.tsx",
@@ -496,38 +497,6 @@
       "tier": "free",
       "previewMode": "client"
     },
-    "2": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "3": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "4": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "5": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "6": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "7": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "8": {
-      "tier": "free",
-      "previewMode": "client"
-    },
-    "9": {
-      "tier": "free",
-      "previewMode": "client"
-    },
     "10": {
       "tier": "free",
       "previewMode": "client"
@@ -565,6 +534,10 @@
       "previewMode": "client"
     },
     "19": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "2": {
       "tier": "free",
       "previewMode": "client"
     },
@@ -608,6 +581,10 @@
       "tier": "free",
       "previewMode": "client"
     },
+    "3": {
+      "tier": "free",
+      "previewMode": "client"
+    },
     "30": {
       "tier": "free",
       "previewMode": "client"
@@ -637,6 +614,30 @@
       "previewMode": "client"
     },
     "37": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "4": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "5": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "6": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "7": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "8": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "9": {
       "tier": "free",
       "previewMode": "client"
     },
@@ -1677,6 +1678,10 @@
       "previewMode": "client"
     },
     "merge-button": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "metric-card-transition": {
       "tier": "free",
       "previewMode": "client"
     },

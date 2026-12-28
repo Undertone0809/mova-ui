@@ -55,7 +55,7 @@ try {
   for (const id of ['imessage-chat', 'calendar-day-card', 'balance-bar-chart-card', 'liquid-glass-sheet', 'day-trading-order-ticket', 'voice-assistant-card']) {
     console.log(run('npx', ['--no-install', '@mova-ui/react', 'add', id]));
   }
-  for (const id of ['blur-fade', 'fold-panel', 'compare-slider', 'blur-carousel', 'long-press-context-menu', 'gesture-range-slider', 'split-view', 'animated-mega-menu', 'infinite-menu', 'infinite-card-grid', 'spatial-music-gallery', 'theme-wave-transition', 'theme-reveal-transition', 'image-lightbox-transition', 'checkbox-list', 'password-strength', 'tag-input', 'otp-code', 'dynamic-menu', 'sidebar-collapse', 'profile-card', 'pull-to-refresh', 'breathing-mist']) {
+  for (const id of ['blur-fade', 'fold-panel', 'compare-slider', 'blur-carousel', 'long-press-context-menu', 'gesture-range-slider', 'split-view', 'animated-mega-menu', 'infinite-menu', 'infinite-card-grid', 'spatial-music-gallery', 'theme-wave-transition', 'theme-reveal-transition', 'image-lightbox-transition', 'checkbox-list', 'password-strength', 'tag-input', 'otp-code', 'dynamic-menu', 'sidebar-collapse', 'profile-card', 'pull-to-refresh', 'breathing-mist', 'metric-card-transition']) {
     assert.ok(list.includes(id), id);
     console.log(run('npx', ['--no-install', '@mova-ui/react', 'add', id]));
   }
@@ -130,6 +130,7 @@ import { InfiniteMenu, type InfiniteMenuItem } from './src/components/mova/infin
 import { InfiniteCardGrid, type InfiniteCardGridItem } from './src/components/mova/infinite-card-grid';
 import { SpatialMusicGallery, type SpatialMusicTrack } from './src/components/mova/spatial-music-gallery';
 import { ImageLightboxTransition, type ImageLightboxItem } from './src/components/mova/image-lightbox-transition';
+import { MetricCardTransition, type MetricCardPeriod } from './src/components/mova/metric-card-transition';
 import { ThemeRevealTransition, ThemeRevealToggle, useThemeRevealTransition, type ThemeRevealTheme } from './src/components/mova/theme-reveal-transition';
 import { CheckboxList } from './src/components/mova/checkbox-list';
 import { PasswordStrength } from './src/components/mova/password-strength';
@@ -154,6 +155,7 @@ function App() {
   return <FadeIn>
     <PackageImageLightboxTransition items={lightboxItems} mode="scoped" switchTransition="slide-blur" />
     <ImageLightboxTransition items={lightboxItems} mode="viewport" theme="dark" showFilmstrip />
+    <MetricCardTransition theme="light" defaultPeriod={('7d' as MetricCardPeriod['id'])} />
     <PackageThemeRevealTransition defaultTheme="light" duration={400} variant="circle" />
     <PackageThemeRevealToggle theme="dark" variant="diamond" onThemeChange={handleReveal} />
     <ThemeRevealTransition defaultTheme="dark" variant="star" fromCenter compact renderSurface={({ theme, toggle }) => <button type="button" onClick={toggle}>{theme}</button>} />
