@@ -215,6 +215,7 @@
     "ui/patterns/animated-mega-menu.tsx",
     "ui/patterns/animated-tags.tsx",
     "ui/patterns/blur-carousel.tsx",
+    "ui/patterns/breathing-mist.tsx",
     "ui/patterns/compare-slider.tsx",
     "ui/patterns/expanding-icon-tabs.tsx",
     "ui/patterns/fold-panel.tsx",
@@ -2675,6 +2676,10 @@
       "previewMode": "client"
     },
     "zoom-out-text": {
+      "tier": "free",
+      "previewMode": "client"
+    },
+    "breathing-mist": {
       "tier": "free",
       "previewMode": "client"
     }

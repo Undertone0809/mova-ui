@@ -55,7 +55,7 @@ try {
   for (const id of ['imessage-chat', 'calendar-day-card', 'balance-bar-chart-card', 'liquid-glass-sheet', 'day-trading-order-ticket', 'voice-assistant-card']) {
     console.log(run('npx', ['--no-install', '@mova-ui/react', 'add', id]));
   }
-  for (const id of ['blur-fade', 'fold-panel', 'compare-slider', 'blur-carousel', 'long-press-context-menu', 'gesture-range-slider', 'split-view', 'animated-mega-menu', 'infinite-menu', 'infinite-card-grid', 'spatial-music-gallery', 'theme-wave-transition', 'theme-reveal-transition', 'image-lightbox-transition', 'checkbox-list', 'password-strength', 'tag-input', 'otp-code', 'dynamic-menu', 'sidebar-collapse', 'profile-card', 'pull-to-refresh']) {
+  for (const id of ['blur-fade', 'fold-panel', 'compare-slider', 'blur-carousel', 'long-press-context-menu', 'gesture-range-slider', 'split-view', 'animated-mega-menu', 'infinite-menu', 'infinite-card-grid', 'spatial-music-gallery', 'theme-wave-transition', 'theme-reveal-transition', 'image-lightbox-transition', 'checkbox-list', 'password-strength', 'tag-input', 'otp-code', 'dynamic-menu', 'sidebar-collapse', 'profile-card', 'pull-to-refresh', 'breathing-mist']) {
     assert.ok(list.includes(id), id);
     console.log(run('npx', ['--no-install', '@mova-ui/react', 'add', id]));
   }
@@ -125,6 +125,7 @@ import { ContextMenu } from './src/components/mova/long-press-context-menu';
 import { GestureRangeSlider } from './src/components/mova/gesture-range-slider';
 import { SplitView } from './src/components/mova/split-view';
 import { AnimatedMegaMenu } from './src/components/mova/animated-mega-menu';
+import { BreathingMist, BREATHING_MIST_PRESETS, getBreathingMistPreset, type BreathingMistPresetId } from './src/components/mova/breathing-mist';
 import { InfiniteMenu, type InfiniteMenuItem } from './src/components/mova/infinite-menu';
 import { InfiniteCardGrid, type InfiniteCardGridItem } from './src/components/mova/infinite-card-grid';
 import { SpatialMusicGallery, type SpatialMusicTrack } from './src/components/mova/spatial-music-gallery';
@@ -195,6 +196,7 @@ function App() {
     <PackageInfiniteCardGrid items={galleryItems} height={400} momentum={0.35} theme="dark"/>
     <InfiniteMenu items={sphereItems} height={400} count={160} tileSize={0.63} roundness={0.2} zoom={1.65} pullBack={1} stretch={0.6} inertia={0.6} autoplay={0} grayscale={false} dim={0.5} intro={false} showInfo theme="light" onActiveChange={(item, index) => console.log(item.title, index)}/>
     <InfiniteCardGrid items={galleryItems} height={400} cardWidth={260} cardHeight={180} gap={28} momentum={0.35} theme="dark" onItemClick={(item, index) => console.log(item.title, index)}/>
+    <BreathingMist preset={BREATHING_MIST_PRESETS[0].id as BreathingMistPresetId} variant="ambient" theme="light" cyclePresets={['optimus-peach', 'coral-dawn']} onActivePresetChange={(id) => { void getBreathingMistPreset(id); }}><span>Mist content</span></BreathingMist>
     <AnimatedMegaMenu items={[{ label: 'Components', links: [{ label: 'Buttons', href: '/buttons' }] }]}/>
   </FadeIn>;
 }
