@@ -10,7 +10,7 @@
   </a>
 </p>
 
-**[Live Playground (`mova-ui.com`)](https://mova-ui.com)** · **[Browse 220+ Components](https://mova-ui.com/components/all)** · **[Agent Motion Skill](https://mova-ui.com/skills)** · **[Liquid Glass Generator](https://mova-ui.com/tools/liquid-glass)** · **[Discover 106 References](https://mova-ui.com/discover)** · **[npm (`@mova-ui/react`)](https://www.npmjs.com/package/@mova-ui/react)**
+**[Live Playground (`mova-ui.com`)](https://mova-ui.com)** · **[Browse 220+ Components](https://mova-ui.com/components/all)** · **[Agent Motion Skill](https://mova-ui.com/skills)** · **[Free Browser Tools](https://mova-ui.com/tools)** · **[Discover 106 References](https://mova-ui.com/discover)** · **[npm (`@mova-ui/react`)](https://www.npmjs.com/package/@mova-ui/react)**
 
 ---
 
@@ -72,16 +72,26 @@ In frameworks with React Server Components (such as Next.js App Router), render 
 - **AI-native interface primitives**: Ready-to-adapt components for agent products, including Prompt Bar, Tool Call lifecycle rows, Context Meter, Approval Card, Sources stack, and Kanban Issue Board.
 - **Curated Discover references**: Browse 106 real interface interactions with videos and creator credits at **[mova-ui.com/discover](https://mova-ui.com/discover)** to study timing and detail before implementing.
 
+## Free Browser Tools (Zero Sign-In)
+
+| Tool | What It Generates | Live Tool |
+| --- | --- | --- |
+| **Liquid Glass Generator** | Real SVG RGB edge refraction and Tailwind/React export | [Open Tool](https://mova-ui.com/tools/liquid-glass) |
+| **Dark Mode View Transition Generator** | Native `document.startViewTransition()` geometric reveals and frosted wave sweeps | [Open Tool](https://mova-ui.com/tools/view-transitions) |
+| **Image & Canvas Dither Generator** | Local Bayer 4×4 / 8×8 and Floyd-Steinberg Canvas dithering (PNG + React export) | [Open Tool](https://mova-ui.com/tools/dither-generator) |
+
+Explore all free local browser tools at **[mova-ui.com/tools](https://mova-ui.com/tools)**.
+
 ## Flagship Components
 
 | Component | Category | Live Preview | Add Source CLI |
 | --- | --- | --- | --- |
 | **Theme Reveal Transition** | View Transitions | [Live Demo](https://mova-ui.com/components/animations/theme-reveal-transition) | `npx @mova-ui/react add theme-reveal-transition` |
 | **Liquid Glass Sheet** | Optical Surfaces | [Live Demo](https://mova-ui.com/components/buttons/liquid-glass-sheet) | `npx @mova-ui/react add liquid-glass-sheet` |
-| **OTP Code** | Micro-interactions | [Live Demo](https://mova-ui.com/components/buttons/otp-code) | `npx @mova-ui/react add otp-code` |
+| **Mono Charts** | Data Visualization | [Live Demo](https://mova-ui.com/components/mono-charts) | `npx @mova-ui/react add compare-bars` |
 | **Dynamic Menu** | Micro-interactions | [Live Demo](https://mova-ui.com/components/buttons/dynamic-menu) | `npx @mova-ui/react add dynamic-menu` |
-| **Profile Card** | Cards | [Live Demo](https://mova-ui.com/components/cards/profile-card) | `npx @mova-ui/react add profile-card` |
-| **Pull to Refresh** | Gestures | [Live Demo](https://mova-ui.com/components/cards/pull-to-refresh) | `npx @mova-ui/react add pull-to-refresh` |
+| **Dither Veil** | Optical & Canvas | [Live Demo](https://mova-ui.com/components/animations/dither-veil) | `npx @mova-ui/react add dither-veil` |
+| **Workflow Canvas** | AI Agents UI | [Live Demo](https://mova-ui.com/components/ai-agents/workflow-canvas) | `npx @mova-ui/react add workflow-canvas` |
 | **AI Prompt Bar** | AI Agents UI | [Live Demo](https://mova-ui.com/components/ai-agents/ai-prompt-bar) | `npx @mova-ui/react add ai-prompt-bar` |
 | **Spatial Music Gallery** | 3D & Interactive | [Live Demo](https://mova-ui.com/components/3d/spatial-music-gallery) | `npx @mova-ui/react add spatial-music-gallery` |
 
